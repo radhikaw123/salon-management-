@@ -56,6 +56,8 @@ export function LoginScreen({ navigation, route }: Props) {
   navigation.reset({ index: 0, routes: [{ name: 'StaffTabs' }] });
 } else if (role === 'owner') {
   navigation.reset({ index: 0, routes: [{ name: 'OwnerTabs' }] });
+}else if(role === 'reception')  {
+  navigation.reset({ index: 0, routes: [{ name: 'ReceptionTabs' }] });
 }
   };
 

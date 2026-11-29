@@ -1,74 +1,40 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { View, Text, StyleSheet, Button } from 'react-native';
-import { ReceptionTabParamList } from './types';
-import { colors, typography } from '../shared/theme';
-import { useAuthStore } from '../shared/store/authStore';
+import { Feather } from '@expo/vector-icons';
+import type { ReceptionTabParamList } from './types';
+import { GradientTabBar } from '@/shared/components/GradientTabBar';
+import { AppointmentsScreen } from '@/features/appointments/screens/AppointmentsScreen';
+import { ReceptionProfileScreen } from '@/features/appointments/screens/ReceptionProfileScreen';
+import { ReceptionCustomersScreen, ReceptionBillingScreen } from '@/features/appointments/screens/ReceptionPlaceholders';
 
 const Tab = createBottomTabNavigator<ReceptionTabParamList>();
 
-const PlaceholderScreen = ({ title }: { title: string }) => {
-  const logout = useAuthStore((s) => s.logout);
-  return (
-    <View style={styles.center}>
-      <Text style={styles.title}>{title}</Text>
-      <Text style={styles.meta}>Reception Role: Bookings, Walk-ins, POS & Client CRM</Text>
-      <Button title="Logout" onPress={logout} color={colors.status.booked} />
-    </View>
-  );
-};
-
-export const ReceptionNavigator = () => {
+export function ReceptionNavigator() {
   return (
     <Tab.Navigator
-      screenOptions={{
-        tabBarActiveTintColor: colors.status.booked,
-        tabBarInactiveTintColor: colors.textSecondary,
-        headerStyle: { backgroundColor: colors.surfaceDark },
-        headerTintColor: colors.textInverse,
-      }}
+      initialRouteName="Appointments"
+      // Profile is a real screen but has no button in the bar
+      tabBar={(props) => <GradientTabBar {...props} hidden={['Profile']} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tab.Screen
-        name="MasterCalendar"
-        component={() => <PlaceholderScreen title="Master Floor Calendar" />}
-        options={{ title: 'Schedule' }}
+        name="Appointments"
+        component={AppointmentsScreen}
+        options={{ title: 'Appointments', tabBarIcon: ({ color, size }) => <Feather name="calendar" size={size} color={color} /> }}
       />
       <Tab.Screen
-        name="WalkInQueue"
-        component={() => <PlaceholderScreen title="Live Walk-In Queue" />}
-        options={{ title: 'Queue' }}
+        name="Customers"
+        component={ReceptionCustomersScreen}
+        options={{ title: 'Customers', tabBarIcon: ({ color, size }) => <Feather name="users" size={size} color={color} /> }}
       />
       <Tab.Screen
-        name="PosCheckout"
-        component={() => <PlaceholderScreen title="POS Billing & Payments" />}
-        options={{ title: 'POS' }}
+        name="Billing"
+        component={ReceptionBillingScreen}
+        options={{ title: 'Billing', tabBarIcon: ({ color, size }) => <Feather name="credit-card" size={size} color={color} /> }}
       />
-      <Tab.Screen
-        name="ClientDirectory"
-        component={() => <PlaceholderScreen title="Client Directory & Notes" />}
-        options={{ title: 'Clients' }}
-      />
+      <Tab.Screen name="Profile" component={ReceptionProfileScreen} options={{ title: 'Profile' }} />
     </Tab.Navigator>
   );
-};
+}
 
-const styles = StyleSheet.create({
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-    backgroundColor: colors.background,
-  },
-  title: {
-    ...typography.h2,
-    color: colors.textPrimary,
-    marginBottom: 8,
-  },
-  meta: {
-    ...typography.body,
-    color: colors.textSecondary,
-    marginBottom: 24,
-    textAlign: 'center',
-  },
-});
+export default ReceptionNavigator;

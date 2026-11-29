@@ -8,9 +8,10 @@ type Props = {
   title: string;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  compact?: boolean;
 };
 
-export function GradientButton({ title, onPress, style }: Props) {
+export function GradientButton({ title, onPress, style ,compact = false }: Props) {
   return (
     <PressableScale
       accessibilityRole="button"
