@@ -8,8 +8,8 @@ import { brand, gradients, fonts } from '@/shared/theme';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { staffSummary } from '../mock';
 
-// Round initials badge at the top right of the staff pages. Opens the Profile page.
-export function StaffAvatar() {
+// Round initials badge at the top right of the pages. Opens the Profile page.
+export function StaffAvatar({ initials = staffSummary.initials }: { initials?: string }) {
   const navigation = useNavigation<BottomTabNavigationProp<StaffTabParamList>>();
   return (
     <PressableScale
@@ -24,7 +24,7 @@ export function StaffAvatar() {
         end={{ x: 1, y: 1 }}
         style={styles.avatar}
       >
-        <Text style={styles.text}>{staffSummary.initials}</Text>
+        <Text style={styles.text}>{initials}</Text>
       </LinearGradient>
     </PressableScale>
   );
