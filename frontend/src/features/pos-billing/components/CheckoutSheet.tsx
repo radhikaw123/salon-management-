@@ -12,6 +12,7 @@ import { Chip, FieldInput, ServicePicker } from '@/features/appointments/compone
 import type { ServiceItem } from '@/features/appointments/catalog';
 import { formatRupees } from '@/features/staff/format';
 import { PAY_METHODS, type Bill, type Invoice, type PayMethod } from '../mock';
+import { savePdf, printInvoice } from '../invoicePdf';
 
 type Extra = { name: string; price: number };
 
@@ -82,7 +83,14 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
     if (shown) setInvoice(onConfirm(shown, method, extras, total));
   };
 
-  const soon = (what: string) => Alert.alert(what, 'Coming soon.');
+    const pdfData = () => ({
+    number: invoice?.number ?? '',
+    date: dateText(),
+    customer: shown?.customer ?? '',
+    phone: shown?.phone ?? '',
+    staff: shown?.staff ?? '',
+    lines, subtotal, pct, discount, gst, total, method, paid, balance, status,
+  });
 
   const outline = (label: string, onPress: () => void, disabled = false, flex = true) => (
     <PressableScale
@@ -298,9 +306,9 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
               <>
                 <GradientButton title="Done" onPress={close} />
                 <View style={styles.btnRow}>
-                  {outline('Download', () => soon('Download'))}
-                  {outline('Share', () => soon('Share'))}
-                  {outline('Print', () => soon('Print'))}
+                  {outline('Download', () => savePdf(pdfData()))}
+                  {outline('Share', () => savePdf(pdfData()))}
+                  {outline('Print', () => printInvoice(pdfData()))}
                 </View>
               </>
             ) : step === 4 ? (
