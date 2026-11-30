@@ -19,24 +19,11 @@ import { GradientText } from '@/shared/components/GradientText';
 import { WorkspaceHeader } from '@/shared/components/WorkspaceHeader';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { FadeInView } from '@/shared/components/FadeInView';
+import React from 'react';
+import { ProfileView } from '@/shared/components/ProfileView';
 import { staffSummary } from '../mock';
 
-const OPTIONS: { mode: ThemeMode; label: string; hint: string }[] = [
-  { mode: 'color', label: 'Color theme', hint: 'Purple and rose, the Salonova look' },
-  { mode: 'dark', label: 'Dark theme', hint: 'Easy on the eyes at night' },
-  { mode: 'light', label: 'Light theme', hint: 'Clean white background' },
-];
-
 export function ProfileScreen() {
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
-  const canGoBack = navigation.canGoBack();
-
-  const name = route.params?.name ?? staffSummary.staffName;
-  const subtitle = route.params?.subtitle ?? `Employee ID ${staffSummary.employeeId}`;
-  const caption = route.params?.caption ?? 'STAFF WORKSPACE';
-  const initials = route.params?.initials ?? (name.includes('Isabella') ? 'IR' : staffSummary.initials);
-
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { mode, setMode } = useThemeMode();
@@ -50,29 +37,12 @@ export function ProfileScreen() {
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.sm }]}
       >
         <FadeInView>
-       
-            <View style={{ flex: 1 }}>
-              <WorkspaceHeader caption={caption} />
-          </View>
-
-          <View style={styles.profileRow}>
-            <View style={styles.profileInfo}>
-              <Text style={styles.eyebrow}>YOUR PROFILE</Text>
-              <GradientText colors={t.headingGradient} style={styles.title}>
-                {name}
-              </GradientText>
-              <Text style={styles.subtitle}>{subtitle}</Text>
-            </View>
-            <LinearGradient
-              colors={gradients.logo}
-              locations={[0.2, 1]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.avatar}
-            >
-              <Text style={styles.avatarText}>{initials}</Text>
-            </LinearGradient>
-          </View>
+          <WorkspaceHeader caption="STAFF WORKSPACE" />
+          <Text style={styles.eyebrow}>YOUR PROFILE</Text>
+          <GradientText colors={t.headingGradient} style={styles.title}>
+            {staffSummary.staffName}
+          </GradientText>
+          <Text style={styles.subtitle}>Employee ID {staffSummary.employeeId}</Text>
         </FadeInView>
 
         <FadeInView delay={100} style={styles.block}>
@@ -121,43 +91,6 @@ const makeStyles = (t: AppTheme) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: t.bg },
     scroll: { paddingHorizontal: spacing.md, paddingBottom: 140 },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 12,
-      marginBottom: spacing.xs,
-    },
-    backBtn: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-    },
-    profileRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      marginTop: spacing.xs,
-    },
-    profileInfo: {
-      flex: 1,
-      marginRight: spacing.md,
-    },
-    avatar: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      alignItems: 'center',
-      justifyContent: 'center',
-      boxShadow: '0px 8px 16px rgba(43, 10, 59, 0.35)',
-    },
-    avatarText: {
-      fontFamily: fonts.sansBold,
-      fontSize: 16,
-      color: brand.white,
-    },
     block: { marginTop: spacing.lg },
     eyebrow: {
       fontFamily: fonts.sans,

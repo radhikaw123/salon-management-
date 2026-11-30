@@ -5,6 +5,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { RootStackParamList } from './types';
 import { WelcomeScreen, LoginScreen, SignUpScreen } from '../features/auth';
 import StaffNavigator from './StaffNavigator';
+import { ReceptionNavigator } from './ReceptionNavigator';
 import { OwnerNavigator } from './OwnerNavigator';
 import { StaffBookingsDetailScreen } from '../features/staff/screens/StaffBookingsDetailScreen';
 import { ProfileScreen } from '../features/staff/screens/ProfileScreen';
@@ -22,6 +23,7 @@ export const RootNavigator = () => {
       <Stack.Screen name="SignUp" component={SignUpScreen} />
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="StaffTabs" component={StaffNavigator} />
+      <Stack.Screen name="ReceptionTabs" component={ReceptionNavigator} />
       <Stack.Screen name="CustomerVisits" component={CustomerVisitsScreen} />
       <Stack.Screen name="StaffBookingsDetail" component={StaffBookingsDetailScreen} />
       <Stack.Screen name="Profile" component={ProfileScreen} />
