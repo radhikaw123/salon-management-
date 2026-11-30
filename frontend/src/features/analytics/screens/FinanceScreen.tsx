@@ -8,11 +8,13 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, gradients, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
+import { useNavigation } from '@react-navigation/native';
+import { colors, gradients, fonts, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
 import { SalonHeader } from '../../../shared/components/SalonHeader';
 import { formatRupee } from '../../../shared/api/mockData';
 
 export const FinanceScreen = () => {
+  const navigation = useNavigation<any>();
   const [activeSegment, setActiveSegment] = useState<'overview' | 'payroll'>('overview');
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -42,12 +44,39 @@ export const FinanceScreen = () => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Title */}
-        <View style={styles.headerSection}>
-          <Text style={styles.caption}>FINANCIAL PULSE</Text>
-          <Text style={styles.title}>
-            Money, <Text style={{ fontStyle: 'italic', fontWeight: '400' }}>made clear.</Text>
-          </Text>
+        {/* Title & Profile Avatar */}
+        <View style={styles.headerSectionRow}>
+          <View style={styles.headerTextBox}>
+            <Text style={styles.caption}>FINANCIAL PULSE</Text>
+            <Text style={styles.title}>
+              Money, <Text style={{ fontStyle: 'italic', fontWeight: '400' }}>made clear.</Text>
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Open profile and theme appearance"
+            activeOpacity={0.8}
+            onPress={() =>
+              navigation.navigate('Profile', {
+                name: 'Isabella Rossi',
+                subtitle: 'Salon Owner & Director · ID OWN-0001',
+                caption: 'OWNER WORKSPACE',
+                initials: 'IR',
+              })
+            }
+            style={styles.profileAvatarBtn}
+          >
+            <LinearGradient
+              colors={gradients.logo}
+              locations={[0.2, 1]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.profileAvatarGradient}
+            >
+              <Text style={styles.profileAvatarText}>IR</Text>
+            </LinearGradient>
+          </TouchableOpacity>
         </View>
 
         {/* Segmented Control */}
@@ -217,6 +246,37 @@ const makeStyles = (theme: AppTheme) =>
     scrollContent: {
       paddingHorizontal: spacing.lg,
       paddingBottom: spacing.xxl,
+    },
+    headerSectionRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: spacing.xs,
+      marginBottom: spacing.md,
+    },
+    headerTextBox: {
+      flex: 1,
+    },
+    profileAvatarBtn: {
+      marginLeft: spacing.md,
+      borderRadius: 26,
+      shadowColor: '#2B0A3B',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.35,
+      shadowRadius: 16,
+      elevation: 6,
+    },
+    profileAvatarGradient: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    profileAvatarText: {
+      fontFamily: fonts.sansBold,
+      fontSize: 16,
+      color: '#FFFFFF',
     },
     headerSection: {
       marginTop: spacing.xs,
