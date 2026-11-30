@@ -234,6 +234,131 @@ export const mockStaffBookingsMap: Record<string, StaffBookingItem[]> = {
   ],
 };
 
+export interface ActiveCustomer {
+  id: string;
+  name: string;
+  initials: string;
+  phone: string;
+  lastVisit: string;
+  lastService: string;
+  totalVisits: number;
+  status: 'VIP' | 'Regular' | 'New';
+  pendingReminder?: string;
+}
+
+export const mockActiveCustomers: ActiveCustomer[] = [
+  {
+    id: 'c_1',
+    name: 'Ariadna Hurt',
+    initials: 'AH',
+    phone: '+91 98201 44521',
+    lastVisit: 'Yesterday',
+    lastService: 'Signature Balayage & Blow Dry',
+    totalVisits: 14,
+    status: 'VIP',
+    pendingReminder: 'Next appointment due for Root Touch-up',
+  },
+  {
+    id: 'c_2',
+    name: 'Elena Rostova',
+    initials: 'ER',
+    phone: '+91 98722 18940',
+    lastVisit: '3 days ago',
+    lastService: 'Hydra-glow Deep Facial',
+    totalVisits: 8,
+    status: 'VIP',
+    pendingReminder: 'Skin hydration follow-up session',
+  },
+  {
+    id: 'c_3',
+    name: 'Ananya Roy',
+    initials: 'AR',
+    phone: '+91 99104 77312',
+    lastVisit: '5 days ago',
+    lastService: "Classic Women's Haircut",
+    totalVisits: 6,
+    status: 'Regular',
+    pendingReminder: 'Hair spa maintenance reminder',
+  },
+  {
+    id: 'c_4',
+    name: 'Simran Patel',
+    initials: 'SP',
+    phone: '+91 97233 60519',
+    lastVisit: '1 week ago',
+    lastService: 'Moroccan Oil Hair Treatment',
+    totalVisits: 11,
+    status: 'VIP',
+    pendingReminder: 'Loyalty discount expiring in 3 days',
+  },
+  {
+    id: 'c_5',
+    name: 'Natasha Mehra',
+    initials: 'NM',
+    phone: '+91 98310 92044',
+    lastVisit: '10 days ago',
+    lastService: '24K Gold Radiance Facial',
+    totalVisits: 5,
+    status: 'Regular',
+    pendingReminder: 'Next monthly skin care appointment',
+  },
+  {
+    id: 'c_6',
+    name: 'Kavita Reddy',
+    initials: 'KR',
+    phone: '+91 98490 12837',
+    lastVisit: '2 weeks ago',
+    lastService: 'Gel Manicure & Nail Art',
+    totalVisits: 9,
+    status: 'VIP',
+    pendingReminder: 'Gel polish refill due',
+  },
+  {
+    id: 'c_7',
+    name: 'Pooja Verma',
+    initials: 'PV',
+    phone: '+91 98112 34901',
+    lastVisit: '2 weeks ago',
+    lastService: 'Bridal Trial Makeup & Styling',
+    totalVisits: 3,
+    status: 'New',
+    pendingReminder: 'Bridal final booking confirmation',
+  },
+  {
+    id: 'c_8',
+    name: 'Meera Nair',
+    initials: 'MN',
+    phone: '+91 99401 88204',
+    lastVisit: '3 weeks ago',
+    lastService: 'Acrylic Nail Extensions',
+    totalVisits: 7,
+    status: 'Regular',
+    pendingReminder: 'Nail infill maintenance reminder',
+  },
+  {
+    id: 'c_9',
+    name: 'Rahul Sharma',
+    initials: 'RS',
+    phone: '+91 98210 65123',
+    lastVisit: '3 weeks ago',
+    lastService: "Men's Executive Fade & Beard Trim",
+    totalVisits: 12,
+    status: 'VIP',
+    pendingReminder: 'Grooming maintenance due this weekend',
+  },
+  {
+    id: 'c_10',
+    name: 'Tanvi Deshmukh',
+    initials: 'TD',
+    phone: '+91 98670 41198',
+    lastVisit: '1 month ago',
+    lastService: 'Global Hair Colour & Gloss',
+    totalVisits: 4,
+    status: 'Regular',
+    pendingReminder: 'Colour refresh reminder & 10% coupon',
+  },
+];
+
 export const formatRupee = (val: number): string => {
   return '₹' + val.toLocaleString('en-IN');
 };
