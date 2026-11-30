@@ -7,6 +7,7 @@ import { WelcomeScreen, LoginScreen, SignUpScreen } from '../features/auth';
 import StaffNavigator from './StaffNavigator';
 import { OwnerNavigator } from './OwnerNavigator';
 import { StaffBookingsDetailScreen } from '../features/staff/screens/StaffBookingsDetailScreen';
+import { ProfileScreen } from '../features/staff/screens/ProfileScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -23,6 +24,7 @@ export const RootNavigator = () => {
       <Stack.Screen name="StaffTabs" component={StaffNavigator} />
       <Stack.Screen name="CustomerVisits" component={CustomerVisitsScreen} />
       <Stack.Screen name="StaffBookingsDetail" component={StaffBookingsDetailScreen} />
+      <Stack.Screen name="Profile" component={ProfileScreen} />
     </Stack.Navigator>
   );
 }
