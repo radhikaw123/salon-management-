@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -8,12 +8,14 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, gradients, spacing, radius, typography } from '../../../shared/theme';
+import { colors, gradients, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
 import { SalonHeader } from '../../../shared/components/SalonHeader';
 import { formatRupee } from '../../../shared/api/mockData';
 
 export const FinanceScreen = () => {
   const [activeSegment, setActiveSegment] = useState<'overview' | 'payroll'>('overview');
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const categoryBars = [
     { label: 'Hair', percent: 42 },
@@ -122,7 +124,7 @@ export const FinanceScreen = () => {
                 <Ionicons
                   name="arrow-forward"
                   size={12}
-                  color={colors.purple}
+                  color={theme.accent}
                   style={{ marginLeft: 4 }}
                 />
               </TouchableOpacity>
@@ -206,223 +208,226 @@ export const FinanceScreen = () => {
   );
 };
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.lavender,
-    
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  headerSection: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
-  },
-  caption: {
-    ...typography.captionTracked,
-    marginBottom: spacing.xs,
-  },
-  title: {
-    ...typography.serifH1,
-    fontSize: 28,
-  },
-  segmentedContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#22062C',
-    borderRadius: radius.pill,
-    padding: 3,
-    marginBottom: spacing.lg,
-  },
-  segmentTab: {
-    flex: 1,
-    paddingVertical: 9,
-    alignItems: 'center',
-    borderRadius: radius.pill,
-  },
-  segmentTabActive: {
-    backgroundColor: colors.surface,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  segmentText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.72)',
-  },
-  segmentTextActive: {
-    color: colors.plumDeep,
-    fontWeight: '700',
-  },
-  heroCard: {
-    borderRadius: radius.card,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  heroLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.7)',
-    letterSpacing: 1.5,
-    marginBottom: 4,
-  },
-  heroAmount: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: colors.white,
-    marginBottom: 2,
-  },
-  heroSubtext: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
-  },
-  whiteCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  cardLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: colors.textMuted,
-    letterSpacing: 1.5,
-    marginBottom: 4,
-  },
-  cardAmount: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: colors.plumDeep,
-    marginBottom: 2,
-  },
-  cardSubtext: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  reportCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  reportTitle: {
-    ...typography.serifH2,
-    fontSize: 18,
-    marginBottom: spacing.xs,
-  },
-  reportSubtitle: {
-    fontSize: 12,
-    color: colors.textMuted,
-    lineHeight: 18,
-    marginBottom: spacing.md,
-  },
-  downloadRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  downloadLink: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.purple,
-  },
-  barsContainer: {
-    marginTop: spacing.xs,
-  },
-  barRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  barLabel: {
-    width: 60,
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.plumDeep,
-  },
-  barTrack: {
-    flex: 1,
-    height: 8,
-    backgroundColor: colors.lavender,
-    borderRadius: 4,
-    marginHorizontal: spacing.sm,
-    overflow: 'hidden',
-  },
-  barFill: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  barPercent: {
-    width: 32,
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.textMuted,
-    textAlign: 'right',
-  },
-  twoColumnGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: spacing.md,
-  },
-  columnCard: {
-    width: '48%',
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  columnAmount: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.plumDeep,
-    marginBottom: 2,
-  },
-  payoutRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  payoutAvatar: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.lavender,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
-  payoutInitials: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.purple,
-  },
-  payoutInfo: {
-    flex: 1,
-  },
-  payoutName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.plumDeep,
-    marginBottom: 2,
-  },
-  payoutCommissionText: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  payoutTotal: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.plumDeep,
-  },
-});
+const makeStyles = (theme: AppTheme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.bg,
+    },
+    scrollContent: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xxl,
+    },
+    headerSection: {
+      marginTop: spacing.xs,
+      marginBottom: spacing.md,
+    },
+    caption: {
+      ...typography.captionTracked,
+      color: theme.textMuted,
+      marginBottom: spacing.xs,
+    },
+    title: {
+      ...typography.serifH1,
+      fontSize: 28,
+      color: theme.text,
+    },
+    segmentedContainer: {
+      flexDirection: 'row',
+      backgroundColor: theme.mode === 'dark' ? '#1F0B2B' : '#22062C',
+      borderRadius: radius.pill,
+      padding: 3,
+      marginBottom: spacing.lg,
+    },
+    segmentTab: {
+      flex: 1,
+      paddingVertical: 9,
+      alignItems: 'center',
+      borderRadius: radius.pill,
+    },
+    segmentTabActive: {
+      backgroundColor: theme.surface,
+      shadowColor: '#000',
+      shadowOpacity: 0.1,
+      shadowOffset: { width: 0, height: 2 },
+      shadowRadius: 4,
+      elevation: 2,
+    },
+    segmentText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: 'rgba(255, 255, 255, 0.72)',
+    },
+    segmentTextActive: {
+      color: theme.text,
+      fontWeight: '700',
+    },
+    heroCard: {
+      borderRadius: radius.card,
+      padding: spacing.lg,
+      marginBottom: spacing.md,
+    },
+    heroLabel: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: 'rgba(255,255,255,0.7)',
+      letterSpacing: 1.5,
+      marginBottom: 4,
+    },
+    heroAmount: {
+      fontSize: 32,
+      fontWeight: '700',
+      color: colors.white,
+      marginBottom: 2,
+    },
+    heroSubtext: {
+      fontSize: 12,
+      color: 'rgba(255,255,255,0.7)',
+    },
+    whiteCard: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.card,
+      padding: spacing.lg,
+      marginBottom: spacing.md,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    cardLabel: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: theme.textMuted,
+      letterSpacing: 1.5,
+      marginBottom: 4,
+    },
+    cardAmount: {
+      fontSize: 26,
+      fontWeight: '700',
+      color: theme.text,
+      marginBottom: 2,
+    },
+    cardSubtext: {
+      fontSize: 11,
+      color: theme.textMuted,
+    },
+    reportCard: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.card,
+      padding: spacing.lg,
+      marginBottom: spacing.md,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    reportTitle: {
+      ...typography.serifH2,
+      fontSize: 18,
+      color: theme.text,
+      marginBottom: spacing.xs,
+    },
+    reportSubtitle: {
+      fontSize: 12,
+      color: theme.textMuted,
+      lineHeight: 18,
+      marginBottom: spacing.md,
+    },
+    downloadRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: spacing.lg,
+    },
+    downloadLink: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.accent,
+    },
+    barsContainer: {
+      marginTop: spacing.xs,
+    },
+    barRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: 10,
+    },
+    barLabel: {
+      width: 60,
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.text,
+    },
+    barTrack: {
+      flex: 1,
+      height: 8,
+      backgroundColor: theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : colors.lavender,
+      borderRadius: 4,
+      marginHorizontal: spacing.sm,
+      overflow: 'hidden',
+    },
+    barFill: {
+      height: '100%',
+      borderRadius: 4,
+    },
+    barPercent: {
+      width: 32,
+      fontSize: 11,
+      fontWeight: '700',
+      color: theme.textMuted,
+      textAlign: 'right',
+    },
+    twoColumnGrid: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginBottom: spacing.md,
+    },
+    columnCard: {
+      width: '48%',
+      backgroundColor: theme.surface,
+      borderRadius: radius.card,
+      padding: spacing.md,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    columnAmount: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: theme.text,
+      marginBottom: 2,
+    },
+    payoutRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.divider,
+    },
+    payoutAvatar: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: theme.accentSoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: spacing.md,
+    },
+    payoutInitials: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.accent,
+    },
+    payoutInfo: {
+      flex: 1,
+    },
+    payoutName: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+      marginBottom: 2,
+    },
+    payoutCommissionText: {
+      fontSize: 11,
+      color: theme.textMuted,
+    },
+    payoutTotal: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+    },
+  });
