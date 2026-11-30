@@ -7,7 +7,7 @@ import { WorkspaceHeader } from '@/shared/components/WorkspaceHeader';
 import { StaffAvatar } from '@/features/staff/components/StaffAvatar';
 import { receptionist } from '../mock';
 
-// Same look as the other reception pages until the real screens are built
+// Same look as the other reception pages until the real screen is built
 function Placeholder({ eyebrow, title }: { eyebrow: string; title: string }) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
@@ -28,7 +28,6 @@ function Placeholder({ eyebrow, title }: { eyebrow: string; title: string }) {
   );
 }
 
-export const ReceptionCustomersScreen = () => <Placeholder eyebrow="CLIENT DIRECTORY" title="Customers" />;
 export const ReceptionBillingScreen = () => <Placeholder eyebrow="CHECKOUT" title="Billing" />;
 
 const makeStyles = (t: AppTheme) =>

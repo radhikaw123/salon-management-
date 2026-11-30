@@ -24,7 +24,8 @@
     },
     "plugins": [
       "expo-secure-store",
-      "expo-image"
+      "expo-image",
+      "expo-sharing"
     ],
     "extra": {
       "apiUrl": "http://10.0.2.2:5000/v1"
