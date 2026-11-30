@@ -5,7 +5,8 @@ import type { ReceptionTabParamList } from './types';
 import { GradientTabBar } from '@/shared/components/GradientTabBar';
 import { AppointmentsScreen } from '@/features/appointments/screens/AppointmentsScreen';
 import { ReceptionProfileScreen } from '@/features/appointments/screens/ReceptionProfileScreen';
-import { ReceptionCustomersScreen, ReceptionBillingScreen } from '@/features/appointments/screens/ReceptionPlaceholders';
+import { ReceptionBillingScreen } from '@/features/pos-billing/screens/ReceptionBillingScreen';
+import { ReceptionCustomersScreen } from '@/features/customers/screens/ReceptionCustomersScreen';
 
 const Tab = createBottomTabNavigator<ReceptionTabParamList>();
 
