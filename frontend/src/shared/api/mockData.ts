@@ -40,8 +40,14 @@ export interface StaffMember {
   id: string;
   name: string;
   role: string;
+  specialization?: string;
   bookingsThisMonth: number;
   initials: string;
+  loginId?: string;
+  phone?: string;
+  email?: string;
+  password?: string;
+  isActive?: boolean;
 }
 
 export interface DayShift {
@@ -176,11 +182,11 @@ export const mockServicesList: ServiceItem[] = [
 ];
 
 export const mockStaffDirectory: StaffMember[] = [
-  { id: 'st_1', name: 'Maya Ellis', role: 'Senior Stylist', bookingsThisMonth: 5, initials: 'ME' },
-  { id: 'st_2', name: 'Nora James', role: 'Skin Specialist', bookingsThisMonth: 4, initials: 'NJ' },
-  { id: 'st_3', name: 'Leah Stone', role: 'Nail Artist', bookingsThisMonth: 4, initials: 'LS' },
-  { id: 'st_4', name: 'Ava Morgan', role: 'Stylist', bookingsThisMonth: 3, initials: 'AM' },
-  { id: 'st_5', name: 'Priya Sharma', role: 'Master Makeup Artist', bookingsThisMonth: 3, initials: 'PS' },
+  { id: 'st_1', name: 'Maya Ellis', role: 'Staff', bookingsThisMonth: 5, initials: 'ME', loginId: 'maya_4321_maya', phone: '+91 98765 43210', email: 'maya.ellis@salonova.com', password: 'Sal@4321', isActive: true },
+  { id: 'st_2', name: 'Nora James', role: 'Reception (Front Desk)', specialization: 'Front Desk', bookingsThisMonth: 4, initials: 'NJ', loginId: 'nora_8812_nora', phone: '+91 98765 88120', email: 'nora.james@salonova.com', password: 'Sal@8812', isActive: true },
+  { id: 'st_3', name: 'Leah Stone', role: 'Staff', bookingsThisMonth: 4, initials: 'LS', loginId: 'leah_3145_leah', phone: '+91 98765 31450', email: 'leah.stone@salonova.com', password: 'Sal@3145', isActive: true },
+  { id: 'st_4', name: 'Ava Morgan', role: 'Reception (Billing & Checkout)', specialization: 'Billing & Checkout', bookingsThisMonth: 3, initials: 'AM', loginId: 'ava_7621_avam', phone: '+91 98765 76210', email: 'ava.morgan@salonova.com', password: 'Sal@7621', isActive: true },
+  { id: 'st_5', name: 'Priya Sharma', role: 'Staff', bookingsThisMonth: 3, initials: 'PS', loginId: 'priya_9011_priya', phone: '+91 98765 90110', email: 'priya.sharma@salonova.com', password: 'Sal@9011', isActive: true },
 ];
 
 export const mockMayaSchedule: DayShift[] = [

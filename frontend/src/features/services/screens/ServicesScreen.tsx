@@ -41,6 +41,8 @@ const CATEGORY_ICONS: Array<keyof typeof Ionicons.glyphMap> = [
   'flower-outline',
 ];
 
+const SEGMENT_GRADIENT = ['#BA5C63', '#7A3273', '#3E104B', '#22062C'] as const;
+
 export const ServicesScreen = () => {
   const navigation = useNavigation<any>();
   const theme = useTheme();
@@ -217,11 +219,14 @@ export const ServicesScreen = () => {
   return (
     <View style={styles.screen}>
       <SalonHeader
-        rightActionIcon="add-outline"
-        onRightActionPress={() =>
-          activeSegment === 'categories'
-            ? handleOpenAddCategory()
-            : handleOpenAddService()
+        profileInitials="IR"
+        onProfilePress={() =>
+          navigation.navigate('Profile', {
+            name: 'Isabella Rossi',
+            subtitle: 'Salon Owner & Director · ID OWN-0001',
+            caption: 'OWNER WORKSPACE',
+            initials: 'IR',
+          })
         }
       />
 
@@ -240,26 +245,23 @@ export const ServicesScreen = () => {
 
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel="Open profile and theme appearance"
+            accessibilityLabel="Add service or category"
             activeOpacity={0.8}
             onPress={() =>
-              navigation.navigate('Profile', {
-                name: 'Isabella Rossi',
-                subtitle: 'Salon Owner & Director · ID OWN-0001',
-                caption: 'OWNER WORKSPACE',
-                initials: 'IR',
-              })
+              activeSegment === 'categories'
+                ? handleOpenAddCategory()
+                : handleOpenAddService()
             }
-            style={styles.profileAvatarBtn}
+            style={styles.addBtnWrap}
           >
             <LinearGradient
-              colors={gradients.logo}
-              locations={[0.2, 1]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.profileAvatarGradient}
+              colors={SEGMENT_GRADIENT}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={styles.addBtnGradient}
             >
-              <Text style={styles.profileAvatarText}>IR</Text>
+              <Ionicons name="add" size={16} color="#FFFFFF" style={{ marginRight: 2 }} />
+              <Text style={styles.addBtnText}>Add</Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -313,7 +315,24 @@ export const ServicesScreen = () => {
                 <Text style={styles.subCaption}>SERVICE CATEGORIES</Text>
                 <Text style={styles.subTitle}>Explore your menu</Text>
               </View>
-              <Text style={styles.countBadge}>{categories.length} categories</Text>
+              <View style={styles.headerRightGroup}>
+                <Text style={styles.countBadge}>{categories.length} categories</Text>
+                <TouchableOpacity
+                  onPress={handleOpenAddCategory}
+                  activeOpacity={0.8}
+                  style={styles.addCategoryHeaderBtn}
+                >
+                  <LinearGradient
+                    colors={SEGMENT_GRADIENT}
+                    start={{ x: 0, y: 0.5 }}
+                    end={{ x: 1, y: 0.5 }}
+                    style={styles.addCategoryHeaderGradient}
+                  >
+                    <Ionicons name="add" size={14} color="#FFFFFF" style={{ marginRight: 3 }} />
+                    <Text style={styles.addCategoryHeaderText}>Add category</Text>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </View>
             </View>
 
             {/* 2-Column Categories Grid */}
@@ -378,11 +397,11 @@ export const ServicesScreen = () => {
                 />
               </View>
               <TouchableOpacity
-                style={styles.addButton}
+                style={styles.addButtonOuter}
                 onPress={handleOpenAddService}
                 activeOpacity={0.8}
               >
-                <Ionicons name="add" size={20} color={colors.white} />
+           
               </TouchableOpacity>
             </View>
 
@@ -605,13 +624,20 @@ export const ServicesScreen = () => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.btnPrimary}
+                  style={styles.btnPrimaryOuter}
                   onPress={handleSaveCategory}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.btnPrimaryText}>
-                    {editingCategory ? 'Save changes' : 'Add category'}
-                  </Text>
+                  <LinearGradient
+                    colors={SEGMENT_GRADIENT}
+                    start={{ x: 0, y: 0.5 }}
+                    end={{ x: 1, y: 0.5 }}
+                    style={styles.btnPrimary}
+                  >
+                    <Text style={styles.btnPrimaryText}>
+                      {editingCategory ? 'Save changes' : 'Add category'}
+                    </Text>
+                  </LinearGradient>
                 </TouchableOpacity>
               </View>
 
@@ -761,13 +787,20 @@ export const ServicesScreen = () => {
                 </TouchableOpacity>
 
                 <TouchableOpacity
-                  style={styles.btnPrimary}
+                  style={styles.btnPrimaryOuter}
                   onPress={handleSaveService}
                   activeOpacity={0.8}
                 >
-                  <Text style={styles.btnPrimaryText}>
-                    {editingService ? 'Save changes' : 'Add service'}
-                  </Text>
+                  <LinearGradient
+                    colors={SEGMENT_GRADIENT}
+                    start={{ x: 0, y: 0.5 }}
+                    end={{ x: 1, y: 0.5 }}
+                    style={styles.btnPrimary}
+                  >
+                    <Text style={styles.btnPrimaryText}>
+                      {editingService ? 'Save changes' : 'Add service'}
+                    </Text>
+                  </LinearGradient>
                 </TouchableOpacity>
               </View>
 
@@ -829,6 +862,28 @@ const makeStyles = (theme: AppTheme) =>
       fontSize: 16,
       color: '#FFFFFF',
     },
+    addBtnWrap: {
+      borderRadius: radius.pill,
+      overflow: 'hidden',
+      shadowColor: '#2B0A3B',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.25,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    addBtnGradient: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: radius.pill,
+    },
+    addBtnText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: '#FFFFFF',
+      letterSpacing: 0.2,
+    },
     headerSection: {
       marginTop: spacing.xs,
       marginBottom: spacing.md,
@@ -845,21 +900,21 @@ const makeStyles = (theme: AppTheme) =>
     },
     segmentedContainer: {
       flexDirection: 'row',
-      backgroundColor: theme.mode === 'dark' ? '#1F0B2B' : '#E6DCF0',
+      backgroundColor: theme.mode === 'dark' ? '#1F0B2B' : '#22062C',
       borderRadius: radius.pill,
       padding: 3,
       marginBottom: spacing.lg,
     },
     segmentTab: {
       flex: 1,
-      paddingVertical: spacing.sm,
+      paddingVertical: 9,
       alignItems: 'center',
       borderRadius: radius.pill,
     },
     segmentTabActive: {
       backgroundColor: theme.surface,
       shadowColor: '#000',
-      shadowOpacity: 0.05,
+      shadowOpacity: 0.1,
       shadowOffset: { width: 0, height: 2 },
       shadowRadius: 4,
       elevation: 2,
@@ -867,10 +922,10 @@ const makeStyles = (theme: AppTheme) =>
     segmentText: {
       fontSize: 13,
       fontWeight: '600',
-      color: theme.textMuted,
+      color: 'rgba(255, 255, 255, 0.72)',
     },
     segmentTextActive: {
-      color: theme.text,
+      color: theme.mode === 'dark' ? '#FFFFFF' : colors.plumDeep,
       fontWeight: '700',
     },
     sectionHeaderRow: {
@@ -878,6 +933,32 @@ const makeStyles = (theme: AppTheme) =>
       justifyContent: 'space-between',
       alignItems: 'flex-end',
       marginBottom: spacing.md,
+    },
+    headerRightGroup: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+    },
+    addCategoryHeaderBtn: {
+      borderRadius: radius.pill,
+      overflow: 'hidden',
+      shadowColor: colors.plumDeep,
+      shadowOpacity: 0.2,
+      shadowOffset: { width: 0, height: 2 },
+      shadowRadius: 3,
+      elevation: 2,
+    },
+    addCategoryHeaderGradient: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: radius.pill,
+    },
+    addCategoryHeaderText: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: '#FFFFFF',
     },
     subCaption: {
       ...typography.captionTracked,
@@ -973,18 +1054,21 @@ const makeStyles = (theme: AppTheme) =>
       fontSize: 13,
       color: theme.text,
     },
+    addButtonOuter: {
+      borderRadius: 22,
+      overflow: 'hidden',
+      shadowColor: colors.plumDeep,
+      shadowOpacity: 0.25,
+      shadowOffset: { width: 0, height: 2 },
+      shadowRadius: 4,
+      elevation: 3,
+    },
     addButton: {
       width: 44,
       height: 44,
       borderRadius: 22,
-      backgroundColor: theme.accent,
       justifyContent: 'center',
       alignItems: 'center',
-      shadowColor: theme.accent,
-      shadowOpacity: 0.2,
-      shadowOffset: { width: 0, height: 2 },
-      shadowRadius: 4,
-      elevation: 3,
     },
     filterScroll: {
       paddingBottom: spacing.sm,
@@ -1250,12 +1334,21 @@ const makeStyles = (theme: AppTheme) =>
       fontWeight: '700',
       color: theme.accent,
     },
-    btnPrimary: {
+    btnPrimaryOuter: {
       flex: 1,
+      borderRadius: radius.pill,
+      overflow: 'hidden',
+      shadowColor: colors.plumDeep,
+      shadowOpacity: 0.25,
+      shadowOffset: { width: 0, height: 2 },
+      shadowRadius: 4,
+      elevation: 3,
+    },
+    btnPrimary: {
       paddingVertical: 14,
       borderRadius: radius.pill,
-      backgroundColor: theme.accent,
       alignItems: 'center',
+      justifyContent: 'center',
     },
     btnPrimaryText: {
       fontSize: 14,

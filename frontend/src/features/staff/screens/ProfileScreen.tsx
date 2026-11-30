@@ -14,7 +14,8 @@ import {
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { useNavigation, useRoute, CommonActions } from '@react-navigation/native';
+import { useAuthStore } from '@/shared/store/authStore';
 import {
   brand,
   gradients,
@@ -89,6 +90,9 @@ export function ProfileScreen() {
   const [showNewPw, setShowNewPw] = useState(false);
   const [showConfirmPw, setShowConfirmPw] = useState(false);
 
+  // Logout Confirmation Modal State
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const { mode, setMode } = useThemeMode();
@@ -142,28 +146,51 @@ export function ProfileScreen() {
     Alert.alert('Password Updated', 'Your password has been changed successfully.');
   };
 
+  const performLogout = async () => {
+    try {
+      await useAuthStore.getState().logout?.();
+    } catch (e) {
+      console.warn('Auth store logout error:', e);
+    }
+
+    // Traverse to the top-most (Root) navigator
+    let rootNav: any = navigation;
+    while (rootNav.getParent && rootNav.getParent()) {
+      rootNav = rootNav.getParent();
+    }
+
+    // Reset to Login screen on root navigator
+    try {
+      rootNav.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: 'Login', params: { role: 'owner' } }],
+        })
+      );
+    } catch {
+      try {
+        if (rootNav.reset) {
+          rootNav.reset({
+            index: 0,
+            routes: [{ name: 'Login', params: { role: 'owner' } }],
+          });
+        } else {
+          rootNav.navigate('Login', { role: 'owner' });
+        }
+      } catch {
+        try {
+          navigation.navigate('Login', { role: 'owner' });
+        } catch {
+          try {
+            navigation.navigate('Welcome');
+          } catch (_) {}
+        }
+      }
+    }
+  };
+
   const handleLogout = () => {
-    Alert.alert(
-      'Log Out',
-      'Are you sure you want to log out from Salonova?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Log Out',
-          style: 'destructive',
-          onPress: () => {
-            try {
-              navigation.reset({
-                index: 0,
-                routes: [{ name: 'Login' }],
-              });
-            } catch {
-              navigation.navigate('Login');
-            }
-          },
-        },
-      ]
-    );
+    setIsLogoutModalOpen(true);
   };
 
   return (
@@ -528,6 +555,45 @@ export function ProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      {/* ============================================================ */}
+      {/* MODAL 3: LOGOUT CONFIRMATION                                  */}
+      {/* ============================================================ */}
+      <Modal visible={isLogoutModalOpen} transparent animationType="fade">
+        <View style={styles.logoutModalBackdrop}>
+          <View style={styles.logoutModalCard}>
+            <View style={styles.logoutIconBadge}>
+              <Feather name="log-out" size={24} color="#C0444F" />
+            </View>
+
+            <Text style={styles.logoutModalTitle}>Log Out</Text>
+            <Text style={styles.logoutModalSubtitle}>
+              Are you sure you want to log out from Salonova? You will need to sign in again to access the owner workspace.
+            </Text>
+
+            <View style={styles.logoutModalBtnRow}>
+              <TouchableOpacity
+                style={styles.logoutCancelBtn}
+                activeOpacity={0.8}
+                onPress={() => setIsLogoutModalOpen(false)}
+              >
+                <Text style={styles.logoutCancelBtnText}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.logoutConfirmBtn}
+                activeOpacity={0.85}
+                onPress={async () => {
+                  setIsLogoutModalOpen(false);
+                  await performLogout();
+                }}
+              >
+                <Text style={styles.logoutConfirmBtnText}>Log Out</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -808,6 +874,81 @@ const makeStyles = (t: AppTheme) =>
       justifyContent: 'center',
     },
     btnPrimaryText: {
+      fontFamily: fonts.sansBold,
+      fontSize: 14,
+      color: brand.white,
+    },
+    /* Logout Confirmation Modal Styles */
+    logoutModalBackdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: spacing.lg,
+    },
+    logoutModalCard: {
+      width: '100%',
+      maxWidth: 340,
+      backgroundColor: t.surface,
+      borderRadius: 24,
+      padding: spacing.xl,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: t.divider,
+    },
+    logoutIconBadge: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: 'rgba(192, 68, 79, 0.12)',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.md,
+    },
+    logoutModalTitle: {
+      fontFamily: fonts.heading,
+      fontSize: 22,
+      color: t.text,
+      marginBottom: 6,
+      textAlign: 'center',
+    },
+    logoutModalSubtitle: {
+      fontFamily: fonts.sans,
+      fontSize: 13,
+      lineHeight: 18,
+      color: t.textMuted,
+      textAlign: 'center',
+      marginBottom: spacing.lg,
+    },
+    logoutModalBtnRow: {
+      flexDirection: 'row',
+      width: '100%',
+      gap: 12,
+    },
+    logoutCancelBtn: {
+      flex: 1,
+      paddingVertical: 13,
+      borderRadius: radius.pill,
+      backgroundColor: t.bg,
+      borderWidth: 1,
+      borderColor: t.divider,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    logoutCancelBtnText: {
+      fontFamily: fonts.sansBold,
+      fontSize: 14,
+      color: t.text,
+    },
+    logoutConfirmBtn: {
+      flex: 1,
+      paddingVertical: 13,
+      borderRadius: radius.pill,
+      backgroundColor: '#C0444F',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    logoutConfirmBtnText: {
       fontFamily: fonts.sansBold,
       fontSize: 14,
       color: brand.white,
