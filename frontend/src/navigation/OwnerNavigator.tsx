@@ -8,13 +8,18 @@ import { DashboardScreen } from '../features/analytics/screens/DashboardScreen';
 import { ServicesScreen } from '../features/services/screens/ServicesScreen';
 import { StaffScreen } from '../features/staff/screens/StaffScreen';
 import { FinanceScreen } from '../features/analytics/screens/FinanceScreen';
+import { ProfileScreen } from '../features/staff/screens/ProfileScreen';
+import type { OwnerTabParamList } from './types';
 
-const Tab = createBottomTabNavigator();
+const Tab = createBottomTabNavigator<OwnerTabParamList>();
 
 // Luxury horizontal gradient matching Figma: Terracotta Rose -> Purple -> Deep Plum
 const TAB_BAR_GRADIENT = ['#BA5C63', '#7A3273', '#3E104B', '#22062C'] as const;
 
 const CustomOwnerTabBar = ({ state, descriptors, navigation }: BottomTabBarProps) => {
+  const visibleRoutes = state.routes.filter((route) => route.name !== 'Profile');
+  const activeRouteName = state.routes[state.index]?.name;
+
   return (
     <View style={styles.barOuter} pointerEvents="box-none">
       <LinearGradient
@@ -23,8 +28,8 @@ const CustomOwnerTabBar = ({ state, descriptors, navigation }: BottomTabBarProps
         end={{ x: 1, y: 0.5 }}
         style={styles.tabBar}
       >
-        {state.routes.map((route, index) => {
-          const focused = state.index === index;
+        {visibleRoutes.map((route) => {
+          const focused = activeRouteName === route.name;
 
           let iconName: keyof typeof Ionicons.glyphMap = 'grid-outline';
           if (route.name === 'Dashboard') {
@@ -84,6 +89,7 @@ export const OwnerNavigator = () => {
       <Tab.Screen name="Services" component={ServicesScreen} />
       <Tab.Screen name="Staff" component={StaffScreen} />
       <Tab.Screen name="Finance" component={FinanceScreen} />
+      <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
   );
 };
