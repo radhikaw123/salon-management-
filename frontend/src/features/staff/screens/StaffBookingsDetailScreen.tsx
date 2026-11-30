@@ -12,7 +12,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
-import { colors, gradients, spacing, radius, typography } from '../../../shared/theme';
+import { colors, gradients, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
 import {
   mockStaffBookingsMap,
   StaffBookingItem,
@@ -26,6 +26,8 @@ type StatusFilter = 'All' | 'Completed' | 'In Progress' | 'Upcoming';
 export const StaffBookingsDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const { staffId, staffName, staffRole, initials, totalBookings } = route.params;
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
 
   const [activeFilter, setActiveFilter] = useState<StatusFilter>('All');
 
@@ -55,7 +57,7 @@ export const StaffBookingsDetailScreen: React.FC<Props> = ({ navigation, route }
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="dark-content" />
+      <StatusBar barStyle={theme.statusBar} />
 
       {/* Top Navigation Bar with Back Button */}
       <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 20) + spacing.xs }]}>
@@ -64,7 +66,7 @@ export const StaffBookingsDetailScreen: React.FC<Props> = ({ navigation, route }
           onPress={() => navigation.goBack()}
           activeOpacity={0.8}
         >
-          <Ionicons name="chevron-back" size={20} color={colors.plumDeep} />
+          <Ionicons name="chevron-back" size={20} color={theme.text} />
         </TouchableOpacity>
 
         <View style={styles.navTitleContainer}>
@@ -222,301 +224,308 @@ export const StaffBookingsDetailScreen: React.FC<Props> = ({ navigation, route }
   );
 };
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.lavender,
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.sm,
-    backgroundColor: colors.lavender,
-  },
-  backButtonCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.white,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  navTitleContainer: {
-    flex: 1,
-    marginLeft: spacing.md,
-  },
-  navEyebrow: {
-    fontSize: 9.5,
-    fontWeight: '700',
-    color: '#9C7866',
-    letterSpacing: 1.2,
-  },
-  navTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.plumDeep,
-    letterSpacing: -0.2,
-  },
-  topRightPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.85)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: '#E6DCD2',
-  },
-  topRightPillText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.plumDeep,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
-    paddingBottom: spacing.xxl,
-  },
-  profileHeroCard: {
-    borderRadius: radius.card,
-    padding: spacing.lg,
-    marginBottom: spacing.lg,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowOffset: { width: 0, height: 4 },
-    shadowRadius: 10,
-    elevation: 4,
-  },
-  profileHeroRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  avatarCircleLarge: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.4)',
-    marginRight: spacing.md,
-  },
-  avatarInitialsText: {
-    fontSize: 19,
-    fontWeight: '700',
-    color: colors.white,
-    letterSpacing: 0.5,
-  },
-  profileHeroInfo: {
-    flex: 1,
-  },
-  profileStaffName: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: colors.white,
-    marginBottom: 4,
-    letterSpacing: -0.3,
-  },
-  roleTagPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    alignSelf: 'flex-start',
-  },
-  roleTagText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: colors.white,
-  },
-  heroMetricsGrid: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'rgba(0, 0, 0, 0.18)',
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  heroMetricItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  heroMetricDivider: {
-    width: 1,
-    height: 24,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  heroMetricValue: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: colors.white,
-    marginBottom: 2,
-  },
-  heroMetricLabel: {
-    fontSize: 10,
-    color: 'rgba(255, 255, 255, 0.75)',
-  },
-  filterRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginBottom: spacing.md,
-  },
-  filterChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.8)',
-    borderWidth: 1,
-    borderColor: '#E6DCD2',
-  },
-  filterChipActive: {
-    backgroundColor: colors.plumDeep,
-    borderColor: colors.plumDeep,
-  },
-  filterChipText: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    color: colors.plumDeep,
-  },
-  filterChipTextActive: {
-    color: colors.white,
-  },
-  sectionHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.sm,
-    marginTop: spacing.xs,
-  },
-  sectionHeading: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.plumDeep,
-  },
-  sectionCountText: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  bookingsContainerCard: {
-    backgroundColor: colors.surface,
-    borderRadius: 24,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 6,
-    elevation: 2,
-  },
-  bookingItemRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 14,
-  },
-  bookingItemDivider: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#F5ECE5',
-  },
-  clientAvatarBox: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    backgroundColor: '#F6ECE6',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
-  clientAvatarLetter: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#8A583B',
-  },
-  bookingMainInfo: {
-    flex: 1,
-  },
-  clientNameText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1A1A1A',
-    marginBottom: 2,
-  },
-  serviceNameText: {
-    fontSize: 12,
-    color: colors.purple,
-    fontWeight: '600',
-    marginBottom: 3,
-  },
-  timeScheduleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  timeScheduleText: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  bookingRightColumn: {
-    alignItems: 'flex-end',
-    marginLeft: spacing.sm,
-  },
-  priceAmountText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1A1A1A',
-    marginBottom: 4,
-  },
-  statusPill: {
-    paddingHorizontal: 7,
-    paddingVertical: 2.5,
-    borderRadius: radius.pill,
-  },
-  statusCompleted: {
-    backgroundColor: 'rgba(62, 142, 107, 0.12)',
-  },
-  statusInProgress: {
-    backgroundColor: 'rgba(182, 89, 91, 0.14)',
-  },
-  statusUpcoming: {
-    backgroundColor: 'rgba(104, 51, 124, 0.12)',
-  },
-  statusPillText: {
-    fontSize: 9.5,
-    fontWeight: '700',
-  },
-  statusCompletedText: {
-    color: colors.success,
-  },
-  statusInProgressText: {
-    color: colors.rose,
-  },
-  statusUpcomingText: {
-    color: colors.purple,
-  },
-  emptyCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    padding: spacing.xxl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.plumDeep,
-    marginTop: spacing.sm,
-    marginBottom: 2,
-  },
-  emptySubtitle: {
-    fontSize: 11.5,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-});
+const makeStyles = (theme: AppTheme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.bg,
+    },
+    topBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.sm,
+      backgroundColor: theme.bg,
+    },
+    backButtonCircle: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: theme.surface,
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: theme.divider,
+      shadowColor: '#000',
+      shadowOpacity: 0.06,
+      shadowOffset: { width: 0, height: 2 },
+      shadowRadius: 4,
+      elevation: 2,
+    },
+    navTitleContainer: {
+      flex: 1,
+      marginLeft: spacing.md,
+    },
+    navEyebrow: {
+      fontSize: 9.5,
+      fontWeight: '700',
+      color: theme.textMuted,
+      letterSpacing: 1.2,
+    },
+    navTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.text,
+      letterSpacing: -0.2,
+    },
+    topRightPill: {
+      backgroundColor: theme.surface,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    topRightPillText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: theme.text,
+    },
+    scrollContent: {
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xxl,
+    },
+    profileHeroCard: {
+      borderRadius: radius.card,
+      padding: spacing.lg,
+      marginBottom: spacing.lg,
+      shadowColor: '#000',
+      shadowOpacity: 0.15,
+      shadowOffset: { width: 0, height: 4 },
+      shadowRadius: 10,
+      elevation: 4,
+    },
+    profileHeroRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: spacing.md,
+    },
+    avatarCircleLarge: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: 'rgba(255, 255, 255, 0.22)',
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderWidth: 2,
+      borderColor: 'rgba(255, 255, 255, 0.4)',
+      marginRight: spacing.md,
+    },
+    avatarInitialsText: {
+      fontSize: 19,
+      fontWeight: '700',
+      color: colors.white,
+      letterSpacing: 0.5,
+    },
+    profileHeroInfo: {
+      flex: 1,
+    },
+    profileStaffName: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: colors.white,
+      marginBottom: 4,
+      letterSpacing: -0.3,
+    },
+    roleTagPill: {
+      backgroundColor: 'rgba(255, 255, 255, 0.18)',
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: radius.pill,
+      alignSelf: 'flex-start',
+    },
+    roleTagText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: colors.white,
+    },
+    heroMetricsGrid: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      backgroundColor: 'rgba(0, 0, 0, 0.18)',
+      borderRadius: radius.md,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md,
+    },
+    heroMetricItem: {
+      flex: 1,
+      alignItems: 'center',
+    },
+    heroMetricDivider: {
+      width: 1,
+      height: 24,
+      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    },
+    heroMetricValue: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.white,
+      marginBottom: 2,
+    },
+    heroMetricLabel: {
+      fontSize: 10,
+      color: 'rgba(255, 255, 255, 0.75)',
+    },
+    filterRow: {
+      flexDirection: 'row',
+      gap: 8,
+      marginBottom: spacing.md,
+    },
+    filterChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 7,
+      borderRadius: radius.pill,
+      backgroundColor: theme.surface,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    filterChipActive: {
+      backgroundColor: theme.accent,
+      borderColor: theme.accent,
+    },
+    filterChipText: {
+      fontSize: 11.5,
+      fontWeight: '600',
+      color: theme.text,
+    },
+    filterChipTextActive: {
+      color: colors.white,
+    },
+    sectionHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: spacing.sm,
+      marginTop: spacing.xs,
+    },
+    sectionHeading: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.text,
+    },
+    sectionCountText: {
+      fontSize: 11,
+      color: theme.textMuted,
+    },
+    bookingsContainerCard: {
+      backgroundColor: theme.surface,
+      borderRadius: 24,
+      paddingHorizontal: spacing.md,
+      paddingVertical: 4,
+      borderWidth: 1,
+      borderColor: theme.divider,
+      shadowColor: '#000',
+      shadowOpacity: 0.04,
+      shadowOffset: { width: 0, height: 2 },
+      shadowRadius: 6,
+      elevation: 2,
+    },
+    bookingItemRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: 14,
+    },
+    bookingItemDivider: {
+      borderBottomWidth: 1,
+      borderBottomColor: theme.divider,
+    },
+    clientAvatarBox: {
+      width: 42,
+      height: 42,
+      borderRadius: 14,
+      backgroundColor: theme.accentSoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: spacing.md,
+    },
+    clientAvatarLetter: {
+      fontSize: 17,
+      fontWeight: '700',
+      color: theme.accent,
+    },
+    bookingMainInfo: {
+      flex: 1,
+    },
+    clientNameText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+      marginBottom: 2,
+    },
+    serviceNameText: {
+      fontSize: 12,
+      color: theme.accent,
+      fontWeight: '600',
+      marginBottom: 3,
+    },
+    timeScheduleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    timeScheduleText: {
+      fontSize: 11,
+      color: theme.textMuted,
+    },
+    bookingRightColumn: {
+      alignItems: 'flex-end',
+      marginLeft: spacing.sm,
+    },
+    priceAmountText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+      marginBottom: 4,
+    },
+    statusPill: {
+      paddingHorizontal: 7,
+      paddingVertical: 2.5,
+      borderRadius: radius.pill,
+    },
+    statusCompleted: {
+      backgroundColor: 'rgba(62, 142, 107, 0.12)',
+    },
+    statusInProgress: {
+      backgroundColor: 'rgba(182, 89, 91, 0.14)',
+    },
+    statusUpcoming: {
+      backgroundColor: theme.accentSoft,
+    },
+    statusPillText: {
+      fontSize: 9.5,
+      fontWeight: '700',
+    },
+    statusCompletedText: {
+      color: colors.success,
+    },
+    statusInProgressText: {
+      color: colors.rose,
+    },
+    statusUpcomingText: {
+      color: theme.accent,
+    },
+    emptyCard: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.card,
+      padding: spacing.xxl,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    emptyTitle: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+      marginTop: spacing.sm,
+      marginBottom: 2,
+    },
+    emptySubtitle: {
+      fontSize: 11.5,
+      color: theme.textMuted,
+      textAlign: 'center',
+    },
+  });

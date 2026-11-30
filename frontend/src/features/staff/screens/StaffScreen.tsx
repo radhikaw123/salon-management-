@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, gradients, spacing, radius, typography } from '../../../shared/theme';
+import { colors, gradients, fonts, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
 import { SalonHeader } from '../../../shared/components/SalonHeader';
 import {
   mockStaffDirectory,
@@ -35,6 +35,8 @@ const SHIFT_OPTIONS = [
 ];
 
 export const StaffScreen = ({ navigation }: any) => {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const [activeSegment, setActiveSegment] = useState<'team' | 'schedule'>('team');
   const [expandedStaffId, setExpandedStaffId] = useState<string | null>('st_1');
   const [staffList, setStaffList] = useState<StaffMember[]>(mockStaffDirectory);
@@ -85,12 +87,39 @@ export const StaffScreen = ({ navigation }: any) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Title */}
-        <View style={styles.headerSection}>
-          <Text style={styles.caption}>PEOPLE & PERFORMANCE</Text>
-          <Text style={styles.title}>
-            Your <Text style={{ fontStyle: 'italic', fontWeight: '400' }}>dream team.</Text>
-          </Text>
+        {/* Title & Profile Avatar */}
+        <View style={styles.headerSectionRow}>
+          <View style={styles.headerTextBox}>
+            <Text style={styles.caption}>PEOPLE & PERFORMANCE</Text>
+            <Text style={styles.title}>
+              Your <Text style={{ fontStyle: 'italic', fontWeight: '400' }}>dream team.</Text>
+            </Text>
+          </View>
+
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Open profile and theme appearance"
+            activeOpacity={0.8}
+            onPress={() =>
+              navigation?.navigate('Profile', {
+                name: 'Isabella Rossi',
+                subtitle: 'Salon Owner & Director · ID OWN-0001',
+                caption: 'OWNER WORKSPACE',
+                initials: 'IR',
+              })
+            }
+            style={styles.profileAvatarBtn}
+          >
+            <LinearGradient
+              colors={gradients.logo}
+              locations={[0.2, 1]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.profileAvatarGradient}
+            >
+              <Text style={styles.profileAvatarText}>IR</Text>
+            </LinearGradient>
+          </TouchableOpacity>
         </View>
 
         {/* Segmented Control */}
@@ -197,7 +226,7 @@ export const StaffScreen = ({ navigation }: any) => {
                   <Ionicons
                     name="chevron-forward"
                     size={14}
-                    color={colors.textMuted}
+                    color={theme.textMuted}
                     style={{ marginLeft: 4 }}
                   />
                 </View>
@@ -215,10 +244,10 @@ export const StaffScreen = ({ navigation }: any) => {
                 </View>
                 <View style={styles.weekArrowRow}>
                   <TouchableOpacity style={styles.arrowCircle}>
-                    <Ionicons name="chevron-back" size={14} color={colors.plumDeep} />
+                    <Ionicons name="chevron-back" size={14} color={theme.text} />
                   </TouchableOpacity>
                   <TouchableOpacity style={styles.arrowCircle}>
-                    <Ionicons name="chevron-forward" size={14} color={colors.plumDeep} />
+                    <Ionicons name="chevron-forward" size={14} color={theme.text} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -242,7 +271,7 @@ export const StaffScreen = ({ navigation }: any) => {
                       <Ionicons
                         name={isExpanded ? 'chevron-up' : 'chevron-down'}
                         size={18}
-                        color={colors.purple}
+                        color={theme.accent}
                       />
                     </TouchableOpacity>
 
@@ -285,7 +314,7 @@ export const StaffScreen = ({ navigation }: any) => {
                 style={styles.modalCloseCircle}
                 onPress={() => setIsAddModalOpen(false)}
               >
-                <Ionicons name="close" size={18} color={colors.plumDeep} />
+                <Ionicons name="close" size={18} color={theme.text} />
               </TouchableOpacity>
             </View>
 
@@ -295,7 +324,7 @@ export const StaffScreen = ({ navigation }: any) => {
               <TextInput
                 style={styles.modalInput}
                 placeholder="e.g. Sophia Clark"
-                placeholderTextColor={colors.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={nameInput}
                 onChangeText={setNameInput}
               />
@@ -336,7 +365,7 @@ export const StaffScreen = ({ navigation }: any) => {
               <TextInput
                 style={styles.modalInput}
                 placeholder="e.g. +91 98765 43210"
-                placeholderTextColor={colors.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={phoneInput}
                 onChangeText={setPhoneInput}
                 keyboardType="phone-pad"
@@ -371,7 +400,7 @@ export const StaffScreen = ({ navigation }: any) => {
               <TextInput
                 style={styles.modalInput}
                 placeholder="e.g. 20%"
-                placeholderTextColor={colors.textMuted}
+                placeholderTextColor={theme.textMuted}
                 value={commissionInput}
                 onChangeText={setCommissionInput}
               />
@@ -402,401 +431,437 @@ export const StaffScreen = ({ navigation }: any) => {
   );
 };
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.lavender,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: spacing.xxl,
-  },
-  headerSection: {
-    marginTop: spacing.xs,
-    marginBottom: spacing.md,
-  },
-  caption: {
-    ...typography.captionTracked,
-    marginBottom: spacing.xs,
-  },
-  title: {
-    ...typography.serifH1,
-    fontSize: 28,
-  },
-  segmentedContainer: {
-    flexDirection: 'row',
-    backgroundColor: '#22062C',
-    borderRadius: radius.pill,
-    padding: 3,
-    marginBottom: spacing.lg,
-  },
-  segmentTab: {
-    flex: 1,
-    paddingVertical: 9,
-    alignItems: 'center',
-    borderRadius: radius.pill,
-  },
-  segmentTabActive: {
-    backgroundColor: colors.surface,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowOffset: { width: 0, height: 2 },
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  segmentText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: 'rgba(255, 255, 255, 0.72)',
-  },
-  segmentTextActive: {
-    color: colors.plumDeep,
-    fontWeight: '700',
-  },
-  utilizationCard: {
-    borderRadius: radius.card,
-    padding: spacing.lg,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  utilizationLeft: {
-    flex: 1,
-  },
-  utilLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.7)',
-    letterSpacing: 1.5,
-    marginBottom: 4,
-  },
-  utilNumber: {
-    fontSize: 32,
-    fontWeight: '700',
-    color: colors.white,
-    marginBottom: 2,
-  },
-  utilSubtext: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
-  },
-  ringOuter: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
-    borderWidth: 5,
-    borderColor: 'rgba(255,255,255,0.3)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  ringInner: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  ringText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.white,
-  },
-  directoryHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    marginBottom: spacing.md,
-  },
-  subCaption: {
-    ...typography.captionTracked,
-    fontSize: 10,
-    marginBottom: 2,
-  },
-  subTitle: {
-    ...typography.serifH2,
-    fontSize: 18,
-  },
-  manageRolesLink: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.purple,
-  },
-  staffRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    borderRadius: radius.card,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  staffAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.lavender,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.md,
-  },
-  staffInitials: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: colors.purple,
-  },
-  staffInfo: {
-    flex: 1,
-  },
-  staffName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.plumDeep,
-    marginBottom: 2,
-  },
-  staffRole: {
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  bookingsPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  bookingsCount: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: colors.textMuted,
-  },
-  scheduleCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    padding: spacing.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  scheduleHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.lg,
-  },
-  weekArrowRow: {
-    flexDirection: 'row',
-  },
-  arrowCircle: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.lavender,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: spacing.xs,
-  },
-  expandableBlock: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingVertical: spacing.md,
-  },
-  expandableHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  staffSmallAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.lavender,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: spacing.sm,
-  },
-  staffSmallInitials: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: colors.purple,
-  },
-  expandableName: {
-    flex: 1,
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.plumDeep,
-  },
-  shiftsContainer: {
-    backgroundColor: colors.lavender,
-    borderRadius: radius.card,
-    padding: spacing.md,
-    marginTop: spacing.md,
-  },
-  shiftRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 5,
-  },
-  shiftDay: {
-    width: 38,
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.purple,
-  },
-  shiftHours: {
-    flex: 1,
-    fontSize: 12,
-    color: colors.plumDeep,
-  },
-  shiftClients: {
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalCard: {
-    backgroundColor: '#FAF5EE',
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.lg,
-    paddingBottom: Platform.OS === 'ios' ? 36 : spacing.xl,
-    maxHeight: '90%',
-  },
-  modalHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: spacing.md,
-  },
-  modalEyebrow: {
-    ...typography.captionTracked,
-    fontSize: 10,
-    color: '#8E685C',
-    marginBottom: 2,
-  },
-  modalTitle: {
-    ...typography.serifH2,
-    fontSize: 22,
-    color: colors.plumDeep,
-  },
-  modalCloseCircle: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(0,0,0,0.06)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  inputLabel: {
-    ...typography.captionTracked,
-    fontSize: 10,
-    color: '#8E685C',
-    marginBottom: 4,
-  },
-  inputHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  optionalBadge: {
-    fontSize: 10,
-    fontStyle: 'italic',
-    color: colors.textMuted,
-  },
-  modalInput: {
-    backgroundColor: '#F2E9DE',
-    borderRadius: radius.input,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontSize: 14,
-    color: colors.textPrimary,
-    marginBottom: spacing.md,
-    borderWidth: 1,
-    borderColor: '#E5D6C7',
-  },
-  roleChoiceScroll: {
-    paddingBottom: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  choicePill: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 7,
-    borderRadius: radius.pill,
-    backgroundColor: '#F2E9DE',
-    marginRight: spacing.xs,
-    borderWidth: 1,
-    borderColor: '#E5D6C7',
-  },
-  choicePillActive: {
-    backgroundColor: colors.plumDeep,
-    borderColor: colors.plumDeep,
-  },
-  choicePillText: {
-    fontSize: 12,
-    color: colors.plumDeep,
-    fontWeight: '600',
-  },
-  choicePillTextActive: {
-    color: colors.white,
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: spacing.md,
-  },
-  chip: {
-    backgroundColor: '#F2E9DE',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: '#E5D6C7',
-  },
-  chipActive: {
-    backgroundColor: colors.plumDeep,
-    borderColor: colors.plumDeep,
-  },
-  chipText: {
-    fontSize: 11,
-    color: colors.plumDeep,
-    fontWeight: '600',
-  },
-  chipTextActive: {
-    color: colors.white,
-  },
-  modalButtonRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: spacing.md,
-    gap: 12,
-  },
-  btnSecondary: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: radius.pill,
-    backgroundColor: colors.white,
-    borderWidth: 1.5,
-    borderColor: colors.plumDeep,
-    alignItems: 'center',
-  },
-  btnSecondaryText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.plumDeep,
-  },
-  btnPrimary: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: radius.pill,
-    backgroundColor: colors.plumDeep,
-    alignItems: 'center',
-  },
-  btnPrimaryText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: colors.white,
-  },
-});
+const makeStyles = (theme: AppTheme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.bg,
+    },
+    scrollContent: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xxl,
+    },
+    headerSectionRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: spacing.xs,
+      marginBottom: spacing.md,
+    },
+    headerTextBox: {
+      flex: 1,
+    },
+    profileAvatarBtn: {
+      marginLeft: spacing.md,
+      borderRadius: 26,
+      shadowColor: '#2B0A3B',
+      shadowOffset: { width: 0, height: 8 },
+      shadowOpacity: 0.35,
+      shadowRadius: 16,
+      elevation: 6,
+    },
+    profileAvatarGradient: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    profileAvatarText: {
+      fontFamily: fonts.sansBold,
+      fontSize: 16,
+      color: '#FFFFFF',
+    },
+    headerSection: {
+      marginTop: spacing.xs,
+      marginBottom: spacing.md,
+    },
+    caption: {
+      ...typography.captionTracked,
+      color: theme.textMuted,
+      marginBottom: spacing.xs,
+    },
+    title: {
+      ...typography.serifH1,
+      fontSize: 28,
+      color: theme.text,
+    },
+    segmentedContainer: {
+      flexDirection: 'row',
+      backgroundColor: theme.mode === 'dark' ? '#1F0B2B' : '#22062C',
+      borderRadius: radius.pill,
+      padding: 3,
+      marginBottom: spacing.lg,
+    },
+    segmentTab: {
+      flex: 1,
+      paddingVertical: 9,
+      alignItems: 'center',
+      borderRadius: radius.pill,
+    },
+    segmentTabActive: {
+      backgroundColor: theme.surface,
+      shadowColor: '#000',
+      shadowOpacity: 0.1,
+      shadowOffset: { width: 0, height: 2 },
+      shadowRadius: 4,
+      elevation: 2,
+    },
+    segmentText: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: 'rgba(255, 255, 255, 0.72)',
+    },
+    segmentTextActive: {
+      color: theme.text,
+      fontWeight: '700',
+    },
+    utilizationCard: {
+      borderRadius: radius.card,
+      padding: spacing.lg,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: spacing.lg,
+    },
+    utilizationLeft: {
+      flex: 1,
+    },
+    utilLabel: {
+      fontSize: 10,
+      fontWeight: '700',
+      color: 'rgba(255,255,255,0.7)',
+      letterSpacing: 1.5,
+      marginBottom: 4,
+    },
+    utilNumber: {
+      fontSize: 32,
+      fontWeight: '700',
+      color: colors.white,
+      marginBottom: 2,
+    },
+    utilSubtext: {
+      fontSize: 12,
+      color: 'rgba(255,255,255,0.7)',
+    },
+    ringOuter: {
+      width: 68,
+      height: 68,
+      borderRadius: 34,
+      borderWidth: 5,
+      borderColor: 'rgba(255,255,255,0.3)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    ringInner: {
+      width: 52,
+      height: 52,
+      borderRadius: 26,
+      backgroundColor: 'rgba(255,255,255,0.15)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    ringText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.white,
+    },
+    directoryHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-end',
+      marginBottom: spacing.md,
+    },
+    subCaption: {
+      ...typography.captionTracked,
+      fontSize: 10,
+      color: theme.textMuted,
+      marginBottom: 2,
+    },
+    subTitle: {
+      ...typography.serifH2,
+      fontSize: 18,
+      color: theme.text,
+    },
+    manageRolesLink: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.accent,
+    },
+    staffRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: theme.surface,
+      padding: spacing.md,
+      borderRadius: radius.card,
+      marginBottom: spacing.sm,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    staffAvatar: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      backgroundColor: theme.accentSoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: spacing.md,
+    },
+    staffInitials: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: theme.accent,
+    },
+    staffInfo: {
+      flex: 1,
+    },
+    staffName: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+      marginBottom: 2,
+    },
+    staffRole: {
+      fontSize: 12,
+      color: theme.textMuted,
+    },
+    bookingsPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    bookingsCount: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.textMuted,
+    },
+    scheduleCard: {
+      backgroundColor: theme.surface,
+      borderRadius: radius.card,
+      padding: spacing.lg,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    scheduleHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: spacing.lg,
+    },
+    weekArrowRow: {
+      flexDirection: 'row',
+    },
+    arrowCircle: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: theme.accentSoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginLeft: spacing.xs,
+    },
+    expandableBlock: {
+      borderBottomWidth: 1,
+      borderBottomColor: theme.divider,
+      paddingVertical: spacing.md,
+    },
+    expandableHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    staffSmallAvatar: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: theme.accentSoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: spacing.sm,
+    },
+    staffSmallInitials: {
+      fontSize: 11,
+      fontWeight: '700',
+      color: theme.accent,
+    },
+    expandableName: {
+      flex: 1,
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.text,
+    },
+    shiftsContainer: {
+      backgroundColor: theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : colors.lavender,
+      borderRadius: radius.card,
+      padding: spacing.md,
+      marginTop: spacing.md,
+    },
+    shiftRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 5,
+    },
+    shiftDay: {
+      width: 38,
+      fontSize: 12,
+      fontWeight: '700',
+      color: theme.accent,
+    },
+    shiftHours: {
+      flex: 1,
+      fontSize: 12,
+      color: theme.text,
+    },
+    shiftClients: {
+      fontSize: 11,
+      color: theme.textMuted,
+    },
+    modalBackdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.5)',
+      justifyContent: 'flex-end',
+    },
+    modalCard: {
+      backgroundColor: theme.surface,
+      borderTopLeftRadius: 30,
+      borderTopRightRadius: 30,
+      paddingHorizontal: spacing.xl,
+      paddingTop: spacing.lg,
+      paddingBottom: Platform.OS === 'ios' ? 36 : spacing.xl,
+      maxHeight: '90%',
+    },
+    modalHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      marginBottom: spacing.md,
+    },
+    modalEyebrow: {
+      ...typography.captionTracked,
+      fontSize: 10,
+      color: theme.textMuted,
+      marginBottom: 2,
+    },
+    modalTitle: {
+      ...typography.serifH2,
+      fontSize: 22,
+      color: theme.text,
+    },
+    modalCloseCircle: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    inputLabel: {
+      ...typography.captionTracked,
+      fontSize: 10,
+      color: theme.textMuted,
+      marginBottom: 4,
+    },
+    inputHeaderRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: 4,
+    },
+    optionalBadge: {
+      fontSize: 10,
+      fontStyle: 'italic',
+      color: theme.textMuted,
+    },
+    modalInput: {
+      backgroundColor: theme.bg,
+      borderRadius: radius.input,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm,
+      fontSize: 14,
+      color: theme.text,
+      marginBottom: spacing.md,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    roleChoiceScroll: {
+      paddingBottom: spacing.sm,
+      marginBottom: spacing.xs,
+    },
+    choicePill: {
+      paddingHorizontal: spacing.md,
+      paddingVertical: 7,
+      borderRadius: radius.pill,
+      backgroundColor: theme.bg,
+      marginRight: spacing.xs,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    choicePillActive: {
+      backgroundColor: theme.accent,
+      borderColor: theme.accent,
+    },
+    choicePillText: {
+      fontSize: 12,
+      color: theme.text,
+      fontWeight: '600',
+    },
+    choicePillTextActive: {
+      color: colors.white,
+    },
+    chipsRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+      marginBottom: spacing.md,
+    },
+    chip: {
+      backgroundColor: theme.bg,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: theme.divider,
+    },
+    chipActive: {
+      backgroundColor: theme.accent,
+      borderColor: theme.accent,
+    },
+    chipText: {
+      fontSize: 11,
+      color: theme.text,
+      fontWeight: '600',
+    },
+    chipTextActive: {
+      color: colors.white,
+    },
+    modalButtonRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: spacing.md,
+      gap: 12,
+    },
+    btnSecondary: {
+      flex: 1,
+      paddingVertical: 14,
+      borderRadius: radius.pill,
+      backgroundColor: theme.surface,
+      borderWidth: 1.5,
+      borderColor: theme.accent,
+      alignItems: 'center',
+    },
+    btnSecondaryText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.accent,
+    },
+    btnPrimary: {
+      flex: 1,
+      paddingVertical: 14,
+      borderRadius: radius.pill,
+      backgroundColor: theme.accent,
+      alignItems: 'center',
+    },
+    btnPrimaryText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: colors.white,
+    },
+  });

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, Platform, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing } from '../theme';
+import { colors, spacing, useTheme } from '../theme';
 
 const logoAsset = require('../../../assets/images/logo.png');
 
@@ -18,12 +18,14 @@ export const SalonHeader: React.FC<SalonHeaderProps> = ({
   rightActionVariant = 'light',
 }) => {
   const insets = useSafeAreaInsets();
+  const theme = useTheme();
   const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0;
   const topPadding = Math.max(insets.top, statusBarHeight, 20) + spacing.sm;
   const isDark = rightActionVariant === 'dark';
 
   return (
     <View style={[styles.container, { paddingTop: topPadding }]}>
+      <StatusBar barStyle={theme.statusBar} />
       <View style={styles.leftRow}>
         <View style={styles.logoBadge}>
           <Image
@@ -33,14 +35,15 @@ export const SalonHeader: React.FC<SalonHeaderProps> = ({
           />
         </View>
         <View>
-          <Text style={styles.brandTitle}>Salonova</Text>
-          <Text style={styles.brandSubtitle}>SALON STUDIO</Text>
+          <Text style={[styles.brandTitle, { color: theme.text }]}>Salonova</Text>
+          <Text style={[styles.brandSubtitle, { color: theme.textMuted }]}>SALON STUDIO</Text>
         </View>
       </View>
 
       <TouchableOpacity
         style={[
           styles.iconCircle,
+          { backgroundColor: isDark ? colors.plumDeep : theme.surface, borderColor: theme.divider },
           isDark && styles.iconCircleDark,
         ]}
         activeOpacity={0.8}
@@ -49,7 +52,7 @@ export const SalonHeader: React.FC<SalonHeaderProps> = ({
         <Ionicons
           name={rightActionIcon}
           size={18}
-          color={isDark ? colors.white : colors.plumDeep}
+          color={isDark ? colors.white : theme.text}
         />
       </TouchableOpacity>
     </View>
