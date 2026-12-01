@@ -1,10 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, StatusBar, LayoutAnimation } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, StatusBar, LayoutAnimation, Modal } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { useAuthStore } from '@/shared/store/authStore';
 import { CommonActions, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  brand,
   fonts,
+  radius,
   spacing,
   themes,
   useTheme,
@@ -24,7 +27,7 @@ const OPTIONS: { mode: ThemeMode; label: string; hint: string }[] = [
   { mode: 'light', label: 'Light theme', hint: 'Clean white background' },
 ];
 
-const WELCOME_ROUTE = 'Welcome'; // change if your welcome screen has another route name
+ // change if your welcome screen has another route name
 
 type Props = {
   caption: string;
@@ -44,6 +47,7 @@ export function ProfileView({ caption, name, subtitle, username = '—', mobile 
   const navigation = useNavigation();
 
   const [themeOpen, setThemeOpen] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const toggleTheme = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -51,11 +55,18 @@ export function ProfileView({ caption, name, subtitle, username = '—', mobile 
   };
 
   // clear the session here (token, user state) if you keep one, then go to the welcome screen
-  const logout = () => {
+    // role comes from the page caption: RECEPTION DESK, OWNER WORKSPACE, STAFF WORKSPACE
+  const role = caption.includes('RECEPTION') ? 'reception' : caption.includes('OWNER') ? 'owner' : 'staff';
+
+  // clear the session, then open that role's login screen
+  const logout = async () => {
     onLogout?.();
+    try {
+      await useAuthStore.getState().logout?.();
+    } catch {}
     let root: any = navigation;
     while (root.getParent?.()) root = root.getParent();
-    root.dispatch(CommonActions.reset({ index: 0, routes: [{ name: WELCOME_ROUTE }] }));
+    root.dispatch(CommonActions.reset({ index: 0, routes: [{ name: 'Login', params: { role } }] }));
   };
 
   const currentLabel = OPTIONS.find((o) => o.mode === mode)?.label ?? '';
@@ -144,10 +155,36 @@ export function ProfileView({ caption, name, subtitle, username = '—', mobile 
             })}
 
           <FadeInView delay={100 + (details.length + 1) * 80} style={styles.logout}>
-            <GradientButton title="Logout" onPress={logout} />
+            <GradientButton title="Logout" onPress={() => setConfirmOpen(true)} />
           </FadeInView>
         </View>
       </ScrollView>
+
+      <Modal visible={confirmOpen} transparent animationType="fade" onRequestClose={() => setConfirmOpen(false)}>
+        <View style={styles.backdrop}>
+          <View style={styles.dialog}>
+            <View style={styles.dialogIcon}>
+              <Feather name="log-out" size={24} color={brand.danger} />
+            </View>
+            <Text style={styles.dialogTitle}>Log Out</Text>
+            <Text style={styles.dialogText}>
+              Are you sure you want to log out from Salonova? You will need to sign in again to access your workspace.
+            </Text>
+            <View style={styles.dialogRow}>
+              <PressableScale accessibilityRole="button" onPress={() => setConfirmOpen(false)} style={[styles.dialogBtn, styles.cancelBtn]}>
+                <Text style={styles.cancelText}>Cancel</Text>
+              </PressableScale>
+              <PressableScale
+                accessibilityRole="button"
+                onPress={() => { setConfirmOpen(false); logout(); }}
+                style={[styles.dialogBtn, styles.confirmBtn]}
+              >
+                <Text style={styles.confirmText}>Log Out</Text>
+              </PressableScale>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -184,4 +221,15 @@ const makeStyles = (t: AppTheme) =>
     checkOn: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: t.accent },
     checkOff: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: t.divider },
     logout: { marginTop: spacing.xl },
+    backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg },
+    dialog: { width: '100%', maxWidth: 340, backgroundColor: t.surface, borderRadius: 24, padding: spacing.xl, alignItems: 'center', borderWidth: 1, borderColor: t.divider },
+    dialogIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(192, 68, 79, 0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md },
+    dialogTitle: { fontFamily: fonts.heading, fontSize: 22, color: t.text, marginBottom: 6, textAlign: 'center' },
+    dialogText: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: t.textMuted, textAlign: 'center', marginBottom: spacing.lg },
+    dialogRow: { flexDirection: 'row', width: '100%', gap: 12 },
+    dialogBtn: { flex: 1, paddingVertical: 13, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+    cancelBtn: { backgroundColor: t.bg, borderWidth: 1, borderColor: t.divider },
+    cancelText: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
+    confirmBtn: { backgroundColor: brand.danger },
+    confirmText: { fontFamily: fonts.sansBold, fontSize: 14, color: brand.white },
   });
