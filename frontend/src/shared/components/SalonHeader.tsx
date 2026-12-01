@@ -1,27 +1,35 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, Platform, StatusBar } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing, useTheme } from '../theme';
 
 const logoAsset = require('../../../assets/images/logo.png');
 
+const HEADER_GRADIENT = ['#BA5C63', '#7A3273', '#3E104B', '#22062C'] as const;
+
 interface SalonHeaderProps {
   rightActionIcon?: keyof typeof Ionicons.glyphMap;
   onRightActionPress?: () => void;
-  rightActionVariant?: 'light' | 'dark';
+  rightActionVariant?: 'light' | 'dark' | 'gradient';
+  profileInitials?: string;
+  onProfilePress?: () => void;
 }
 
 export const SalonHeader: React.FC<SalonHeaderProps> = ({
   rightActionIcon = 'arrow-redo-outline',
   onRightActionPress,
   rightActionVariant = 'light',
+  profileInitials,
+  onProfilePress,
 }) => {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
   const statusBarHeight = Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) : 0;
   const topPadding = Math.max(insets.top, statusBarHeight, 20) + spacing.sm;
   const isDark = rightActionVariant === 'dark';
+  const isGradient = rightActionVariant === 'gradient';
 
   return (
     <View style={[styles.container, { paddingTop: topPadding }]}>
@@ -40,21 +48,59 @@ export const SalonHeader: React.FC<SalonHeaderProps> = ({
         </View>
       </View>
 
-      <TouchableOpacity
-        style={[
-          styles.iconCircle,
-          { backgroundColor: isDark ? colors.plumDeep : theme.surface, borderColor: theme.divider },
-          isDark && styles.iconCircleDark,
-        ]}
-        activeOpacity={0.8}
-        onPress={onRightActionPress}
-      >
-        <Ionicons
-          name={rightActionIcon}
-          size={18}
-          color={isDark ? colors.white : theme.text}
-        />
-      </TouchableOpacity>
+      {profileInitials ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Open profile and theme appearance"
+          activeOpacity={0.8}
+          onPress={onProfilePress}
+          style={styles.profileAvatarBtn}
+        >
+          <LinearGradient
+            colors={HEADER_GRADIENT}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.profileAvatarGradient}
+          >
+            <Text style={styles.profileAvatarText}>{profileInitials}</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+      ) : isGradient ? (
+        <TouchableOpacity
+          style={styles.gradientBtnOuter}
+          activeOpacity={0.8}
+          onPress={onRightActionPress}
+        >
+          <LinearGradient
+            colors={HEADER_GRADIENT}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={styles.gradientBtn}
+          >
+            <Ionicons
+              name={rightActionIcon}
+              size={18}
+              color={colors.white}
+            />
+          </LinearGradient>
+        </TouchableOpacity>
+      ) : (
+        <TouchableOpacity
+          style={[
+            styles.iconCircle,
+            { backgroundColor: isDark ? colors.plumDeep : theme.surface, borderColor: theme.divider },
+            isDark && styles.iconCircleDark,
+          ]}
+          activeOpacity={0.8}
+          onPress={onRightActionPress}
+        >
+          <Ionicons
+            name={rightActionIcon}
+            size={18}
+            color={isDark ? colors.white : theme.text}
+          />
+        </TouchableOpacity>
+      )}
     </View>
   );
 };
@@ -111,5 +157,42 @@ const styles = StyleSheet.create({
   iconCircleDark: {
     backgroundColor: colors.plumDeep,
     borderColor: colors.plumDeep,
+  },
+  gradientBtnOuter: {
+    borderRadius: 18,
+    overflow: 'hidden',
+    shadowColor: '#2B0A3B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  gradientBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileAvatarBtn: {
+    borderRadius: 20,
+    shadowColor: '#2B0A3B',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  profileAvatarGradient: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileAvatarText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    letterSpacing: 0.5,
   },
 });

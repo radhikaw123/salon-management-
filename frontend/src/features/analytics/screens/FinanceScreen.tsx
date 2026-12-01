@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -36,15 +37,22 @@ export const FinanceScreen = () => {
   return (
     <View style={styles.screen}>
       <SalonHeader
-        rightActionIcon="download-outline"
-        onRightActionPress={() => {}}
+        profileInitials="IR"
+        onProfilePress={() =>
+          navigation.navigate('Profile', {
+            name: 'Isabella Rossi',
+            subtitle: 'Salon Owner & Director · ID OWN-0001',
+            caption: 'OWNER WORKSPACE',
+            initials: 'IR',
+          })
+        }
       />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Title & Profile Avatar */}
+        {/* Title & Action Button */}
         <View style={styles.headerSectionRow}>
           <View style={styles.headerTextBox}>
             <Text style={styles.caption}>FINANCIAL PULSE</Text>
@@ -53,30 +61,6 @@ export const FinanceScreen = () => {
             </Text>
           </View>
 
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Open profile and theme appearance"
-            activeOpacity={0.8}
-            onPress={() =>
-              navigation.navigate('Profile', {
-                name: 'Isabella Rossi',
-                subtitle: 'Salon Owner & Director · ID OWN-0001',
-                caption: 'OWNER WORKSPACE',
-                initials: 'IR',
-              })
-            }
-            style={styles.profileAvatarBtn}
-          >
-            <LinearGradient
-              colors={gradients.logo}
-              locations={[0.2, 1]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.profileAvatarGradient}
-            >
-              <Text style={styles.profileAvatarText}>IR</Text>
-            </LinearGradient>
-          </TouchableOpacity>
         </View>
 
         {/* Segmented Control */}
@@ -277,6 +261,28 @@ const makeStyles = (theme: AppTheme) =>
       fontFamily: fonts.sansBold,
       fontSize: 16,
       color: '#FFFFFF',
+    },
+    addBtnWrap: {
+      borderRadius: radius.pill,
+      overflow: 'hidden',
+      shadowColor: '#2B0A3B',
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.25,
+      shadowRadius: 8,
+      elevation: 4,
+    },
+    addBtnGradient: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+      borderRadius: radius.pill,
+    },
+    addBtnText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: '#FFFFFF',
+      letterSpacing: 0.2,
     },
     headerSection: {
       marginTop: spacing.xs,
