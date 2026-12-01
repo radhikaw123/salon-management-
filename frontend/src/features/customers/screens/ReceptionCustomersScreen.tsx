@@ -20,6 +20,7 @@ import type { ReceptionTabParamList } from '@/navigation/types';
 import { CustomerCard } from '../components/CustomerCard';
 import { CustomerProfileSheet } from '../components/CustomerProfileSheet';
 import { CustomerFormSheet } from '../components/CustomerFormSheet';
+import { SendReminderSheet } from '../components/SendReminderSheet';
 import { useCustomers } from '../useCustomers';
 import { STATUS_LABEL, type Customer, type CustomerStatus } from '../mock';
 
@@ -47,7 +48,9 @@ export function ReceptionCustomersScreen() {
   const [staff, setStaff] = useState('all');
   const [status, setStatus] = useState('all');
   const [showAll, setShowAll] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]); // kept while filters change
   const [openId, setOpenId] = useState<string | null>(null);
+  const [reminderOpen, setReminderOpen] = useState(false);
   const [form, setForm] = useState<{ open: boolean; customer: Customer | null }>({ open: false, customer: null });
 
   const list = useMemo(() => {
@@ -84,6 +87,25 @@ export function ReceptionCustomersScreen() {
       c.nextAppointment ? 'Reminder sent' : 'Nothing to remind',
       c.nextAppointment ? `${c.name} will get a reminder for ${c.nextAppointment}.` : `${c.name} has no upcoming appointment.`,
     );
+
+  // The message goes to the ticked customers, or to everyone shown (after filters) when nothing is ticked.
+  const allShownOn = list.length > 0 && list.every((c) => selected.includes(c.id));
+  const hiddenSelected = selected.filter((id) => !list.some((c) => c.id === id)).length;
+  const pool = selected.length > 0 ? items.filter((c) => selected.includes(c.id)) : list;
+
+  const toggle = (id: string) =>
+    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+
+  const toggleAllShown = () => {
+    const ids = list.map((c) => c.id);
+    setSelected((s) => (allShownOn ? s.filter((id) => !ids.includes(id)) : Array.from(new Set([...s, ...ids]))));
+  };
+
+  // connect your real send (SMS / WhatsApp / API) here
+  const sendMessage = (to: Customer[], message: string) => {
+    Alert.alert('Message sent', `Sent to ${to.length} customer${to.length === 1 ? '' : 's'}.`);
+    setSelected([]);
+  };
 
   return (
     <View style={styles.root}>
@@ -132,9 +154,46 @@ export function ReceptionCustomersScreen() {
           </View>
         </FadeInView>
 
-        <View style={[styles.sectionRow, styles.block]}>
-          <Text style={styles.section}>Customer directory</Text>
-          <Text style={styles.count}>{list.length} shown</Text>
+        <View style={[styles.dirRow, styles.block]}>
+          <View style={styles.flex}>
+            <Text style={styles.section}>Customer List</Text>
+          </View>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="Send reminder"
+            onPress={() => setReminderOpen(true)}
+            style={styles.remindBtn}
+          >
+            <Feather name="bell" size={15} color={t.accent} />
+            <Text style={styles.remindText}>Send reminder</Text>
+          </PressableScale>
+        </View>
+
+        {/* select all shown + how many will get the message */}
+        <View style={styles.selectRow}>
+          <PressableScale
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: allShownOn, disabled: list.length === 0 }}
+            accessibilityLabel="Select all shown customers"
+            disabled={list.length === 0}
+            hitSlop={8}
+            onPress={toggleAllShown}
+            style={styles.selectAll}
+          >
+            <View style={[styles.box, allShownOn && styles.boxOn, list.length === 0 && styles.boxOff]}>
+              {allShownOn && <Feather name="check" size={14} color={brand.white} />}
+            </View>
+            <Text style={styles.selectText}>Select all shown</Text>
+          </PressableScale>
+          {selected.length > 0 ? (
+            <PressableScale accessibilityRole="button" hitSlop={8} onPress={() => setSelected([])}>
+              <Text style={styles.link}>
+                {selected.length} selected{hiddenSelected > 0 ? ` (${hiddenSelected} hidden by filters)` : ''} · Clear
+              </Text>
+            </PressableScale>
+          ) : (
+            <Text style={styles.hint}>Sends to all {list.length} shown</Text>
+          )}
         </View>
 
         {list.length === 0 ? (
@@ -143,7 +202,21 @@ export function ReceptionCustomersScreen() {
           <>
             {visible.map((c, i) => (
               <FadeInView key={c.id} delay={Math.min(showAll ? Math.max(i - PREVIEW, 0) : i, 6) * 70}>
-                <CustomerCard customer={c} onOpen={() => setOpenId(c.id)} />
+                <View style={styles.pickRow}>
+                  <PressableScale
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selected.includes(c.id) }}
+                    accessibilityLabel={`Select ${c.name}`}
+                    hitSlop={8}
+                    onPress={() => toggle(c.id)}
+                    style={[styles.box, selected.includes(c.id) && styles.boxOn]}
+                  >
+                    {selected.includes(c.id) && <Feather name="check" size={14} color={brand.white} />}
+                  </PressableScale>
+                  <View style={styles.flex}>
+                    <CustomerCard customer={c} onOpen={() => setOpenId(c.id)} />
+                  </View>
+                </View>
               </FadeInView>
             ))}
             {list.length > PREVIEW && (
@@ -168,6 +241,12 @@ export function ReceptionCustomersScreen() {
         onClose={() => setForm((f) => ({ ...f, open: false }))}
         onSave={(data, id) => (id ? update(id, data) : add(data))}
       />
+      <SendReminderSheet
+        visible={reminderOpen}
+        customers={pool}
+        onClose={() => setReminderOpen(false)}
+        onSend={sendMessage}
+      />
     </View>
   );
 }
@@ -177,6 +256,19 @@ const makeStyles = (t: AppTheme) =>
     root: { flex: 1, backgroundColor: t.bg },
     scroll: { paddingHorizontal: spacing.md, paddingBottom: 140 },
     block: { marginTop: spacing.md },
+    flex: { flex: 1 },
+    pickRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    selectRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginTop: 4 },
+    selectAll: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    selectText: { fontFamily: fonts.sansMedium, fontSize: 13, color: t.text },
+    box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: t.outline, alignItems: 'center', justifyContent: 'center' },
+    boxOn: { backgroundColor: brand.purple, borderColor: brand.purple },
+    boxOff: { opacity: 0.3 },
+    link: { fontFamily: fonts.sansBold, fontSize: 12, color: t.accent },
+    hint: { fontFamily: fonts.sans, fontSize: 12, color: t.textMuted },
+    dirRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+    remindBtn: { height: 38, paddingHorizontal: 12, borderRadius: 19, flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1.5, borderColor: t.accent, backgroundColor: t.surface },
+    remindText: { fontFamily: fonts.sansBold, fontSize: 12, color: t.accent },
     avatarSlot: { position: 'absolute', right: 0, top: 6 },
     eyebrow: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: t.textMuted, marginTop: spacing.md },
     titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
@@ -187,8 +279,6 @@ const makeStyles = (t: AppTheme) =>
     addText: { fontFamily: fonts.sansBold, fontSize: 14, color: brand.white },
     subtitle: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted, marginTop: 2 },
     chipRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
-    sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
     section: { fontFamily: fonts.heading, fontSize: 24, color: t.text, marginBottom: 6 },
-    count: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
     empty: { fontFamily: fonts.sans, fontSize: 14, color: t.textMuted, textAlign: 'center', marginTop: spacing.xl },
   });

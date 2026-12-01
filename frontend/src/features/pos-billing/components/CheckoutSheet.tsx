@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
-import { brand, colors, fonts, spacing, useTheme, type AppTheme } from '@/shared/theme';
 import { BottomSheet } from '@/shared/components/BottomSheet';
 import { SheetHeader, SheetSection, SheetRow, sheetContent } from '@/shared/components/SheetParts';
 import { GradientButton } from '@/shared/components/GradientButton';
@@ -12,8 +11,8 @@ import { Chip, FieldInput, ServicePicker } from '@/features/appointments/compone
 import type { ServiceItem } from '@/features/appointments/catalog';
 import { formatRupees } from '@/features/staff/format';
 import { PAY_METHODS, type Bill, type Invoice, type PayMethod } from '../mock';
-import { savePdf, printInvoice } from '../invoicePdf';
-
+import { savePdf, printInvoice, InvoiceData } from '../invoicePdf';
+import { brand, colors, fonts, gradients, spacing, useTheme, type AppTheme } from '@/shared/theme';
 type Extra = { name: string; price: number };
 
 type Props = {
@@ -43,7 +42,7 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
   const [pct, setPct] = useState(0);
   const [received, setReceived] = useState('0');
   const [invoice, setInvoice] = useState<Invoice | null>(null);
-
+  const [snap, setSnap] = useState<InvoiceData | null>(null);
   const last = useRef<Bill | null>(null);
   if (bill) last.current = bill;
   const shown = bill ?? last.current;
@@ -79,8 +78,11 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
     setStep(step + 1);
   };
 
-  const generate = () => {
-    if (shown) setInvoice(onConfirm(shown, method, extras, total));
+    const generate = () => {
+    if (!shown) return;
+    const inv = onConfirm(shown, method, extras, total);
+    setInvoice(inv);
+    setSnap({ ...pdfData(), number: inv.number }); // frozen copy, so the bill never changes after payment
   };
 
     const pdfData = () => ({
@@ -112,68 +114,71 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
     </View>
   );
 
+    const d: InvoiceData = snap ?? { ...pdfData(), number: '' };
   const invoiceCard = shown && (
-    <View style={styles.inv}>
-      <View style={styles.invHead}>
-        <LinearGradient colors={[brand.logoFrom, brand.logoTo]} style={styles.logo}>
-          <Text style={styles.logoText}>S</Text>
-        </LinearGradient>
-        <View style={styles.flex}>
-          <Text style={styles.brandName}>Salonova</Text>
-          <Text style={styles.sub}>Salon & Studio · Nashik, Maharashtra</Text>
+    <LinearGradient colors={[brand.rose, `${brand.purple}99`, brand.plumDeep]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.invBorder}>
+      <View style={styles.inv}>
+        <View style={styles.invHead}>
+          <LinearGradient colors={[brand.logoFrom, brand.logoTo]} style={styles.logo}>
+            <Text style={styles.logoText}>S</Text>
+          </LinearGradient>
+          <View style={styles.flex}>
+            <Text style={styles.brandName}>Salonova</Text>
+            <Text style={styles.sub}>Salon & Studio · Nashik, Maharashtra</Text>
+          </View>
+          <View style={styles.alignEnd}>
+            <Text style={styles.taxTitle}>TAX INVOICE</Text>
+            <Text style={styles.sub}>{d.number || 'Assigned on generate'}</Text>
+            <Text style={styles.sub}>{d.date}</Text>
+          </View>
         </View>
-        <View style={styles.alignEnd}>
-          <Text style={styles.taxTitle}>TAX INVOICE</Text>
-          <Text style={styles.sub}>{invoice ? invoice.number : 'Assigned on generate'}</Text>
-          <Text style={styles.sub}>{dateText()}</Text>
-        </View>
-      </View>
 
-      <View style={styles.pair}>
-        <View style={styles.flex}>
-          <Text style={styles.tiny}>BILLED TO</Text>
-          <Text style={styles.lnValue}>{shown.customer}</Text>
-          {!!shown.phone && <Text style={styles.sub}>{shown.phone}</Text>}
+        <View style={styles.pair}>
+          <View style={styles.flex}>
+            <Text style={styles.tiny}>BILLED TO</Text>
+            <Text style={styles.lnValue}>{d.customer}</Text>
+            {!!d.phone && <Text style={styles.sub}>{d.phone}</Text>}
+          </View>
+          <View style={styles.flex}>
+            <Text style={styles.tiny}>SERVED BY</Text>
+            <Text style={styles.lnValue}>{d.staff}</Text>
+          </View>
         </View>
-        <View style={styles.flex}>
-          <Text style={styles.tiny}>SERVED BY</Text>
-          <Text style={styles.lnValue}>{shown.staff}</Text>
+
+        <View style={styles.tHead}>
+          <Text style={[styles.tiny, styles.flex]}>SERVICE</Text>
+          <Text style={[styles.tiny, styles.cQty]}>QTY</Text>
+          <Text style={[styles.tiny, styles.cNum]}>RATE</Text>
+          <Text style={[styles.tiny, styles.cNum]}>AMOUNT</Text>
         </View>
-      </View>
+        {d.lines.map((l, i) => (
+          <View key={`${l.name}${i}`} style={styles.tRow}>
+            <Text style={[styles.lnLabel, styles.flex]}>{l.name}</Text>
+            <Text style={[styles.lnLabel, styles.cQty]}>1</Text>
+            <Text style={[styles.lnLabel, styles.cNum]}>{formatRupees(l.price)}</Text>
+            <Text style={[styles.lnLabel, styles.cNum]}>{formatRupees(l.price)}</Text>
+          </View>
+        ))}
 
-      <View style={styles.tHead}>
-        <Text style={[styles.tiny, styles.flex]}>SERVICE</Text>
-        <Text style={[styles.tiny, styles.cQty]}>QTY</Text>
-        <Text style={[styles.tiny, styles.cNum]}>RATE</Text>
-        <Text style={[styles.tiny, styles.cNum]}>AMOUNT</Text>
-      </View>
-      {lines.map((l, i) => (
-        <View key={`${l.name}${i}`} style={styles.tRow}>
-          <Text style={[styles.lnLabel, styles.flex]}>{l.name}</Text>
-          <Text style={[styles.lnLabel, styles.cQty]}>1</Text>
-          <Text style={[styles.lnLabel, styles.cNum]}>{formatRupees(l.price)}</Text>
-          <Text style={[styles.lnLabel, styles.cNum]}>{formatRupees(l.price)}</Text>
+        <View style={{ marginTop: 8 }}>
+          {row('s', 'Subtotal', formatRupees(d.subtotal), { first: true })}
+          {row('d', `Discount (${d.pct}%)`, `- ${formatRupees(d.discount)}`, { first: true })}
+          {row('g', `GST (${GST}%)`, formatRupees(d.gst), { first: true })}
         </View>
-      ))}
 
-      <View style={{ marginTop: 8 }}>
-        {row('s', 'Subtotal', formatRupees(subtotal), { first: true })}
-        {row('d', `Discount (${pct}%)`, `- ${formatRupees(discount)}`, { first: true })}
-        {row('g', `GST (${GST}%)`, formatRupees(gst), { first: true })}
+        <View style={styles.finalBox}>
+          <Text style={styles.lnLabel}>Final payable</Text>
+          <Text style={styles.bigValue}>{formatRupees(d.total)}</Text>
+        </View>
+        {row('r', `Received now · ${d.method}`, formatRupees(d.paid), { first: true })}
+        {row('b', 'Balance due', formatRupees(d.balance), { first: true })}
+        <View style={styles.ln}>
+          <Text style={[styles.lnLabel, styles.flex]}>Payment status</Text>
+          <StatusBadge label={d.status} />
+        </View>
+        <Text style={styles.thanks}>Thank you for choosing Salonova ✿ · Prices as configured by the owner</Text>
       </View>
-
-      <View style={styles.finalBox}>
-        <Text style={styles.lnLabel}>Final payable</Text>
-        <Text style={styles.bigValue}>{formatRupees(total)}</Text>
-      </View>
-      {row('r', `Received now · ${method}`, formatRupees(paid), { first: true })}
-      {row('b', 'Balance due', formatRupees(balance), { first: true })}
-      <View style={styles.ln}>
-        <Text style={[styles.lnLabel, styles.flex]}>Payment status</Text>
-        <StatusBadge label={status} />
-      </View>
-      <Text style={styles.thanks}>Thank you for choosing Salonova ✿ · Prices as configured by the owner</Text>
-    </View>
+    </LinearGradient>
   );
 
   return (
@@ -306,9 +311,9 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
               <>
                 <GradientButton title="Done" onPress={close} />
                 <View style={styles.btnRow}>
-                  {outline('Download', () => savePdf(pdfData()))}
-                  {outline('Share', () => savePdf(pdfData()))}
-                  {outline('Print', () => printInvoice(pdfData()))}
+                  {outline('Download', () => savePdf(snap ?? d))}
+                  {outline('Share', () => savePdf(snap ?? d))}
+                  {outline('Print', () => printInvoice(snap ?? d))}
                 </View>
               </>
             ) : step === 4 ? (
@@ -364,7 +369,8 @@ const makeStyles = (t: AppTheme) =>
     bigLabel: { fontFamily: fonts.sans, fontSize: 15, color: t.text },
     bigValue: { fontFamily: fonts.heading, fontSize: 24, color: t.text },
 
-    inv: { backgroundColor: t.surface, borderRadius: 16, padding: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: t.divider },
+    invBorder: { borderRadius: 22, padding: 10 },
+    inv: { backgroundColor: t.surface, borderRadius: 14, padding: 14 },
     invHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: brand.plumDeep },
     logo: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
     logoText: { fontFamily: fonts.heading, fontSize: 18, color: brand.white },
