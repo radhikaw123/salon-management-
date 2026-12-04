@@ -17,11 +17,10 @@ export function StaffAvatar({ initials = staffSummary.initials }: { initials?: s
       accessibilityLabel="Open profile"
       onPress={() => navigation.navigate('Profile')}
     >
-      <LinearGradient
-        colors={gradients.logo}
-        locations={[0.2, 1]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
+            <LinearGradient
+        colors={gradients.button}
+        start={{ x: 0, y: 0.5 }}
+        end={{ x: 1, y: 0.5 }}
         style={styles.avatar}
       >
         <Text style={styles.text}>{initials}</Text>
@@ -37,7 +36,7 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0px 8px 16px rgba(43, 10, 59, 0.35)',
+        boxShadow: '0px 8px 16px rgba(107, 74, 58, 0.35)',
   },
   text: { fontFamily: fonts.sansBold, fontSize: 16, color: brand.white },
 });

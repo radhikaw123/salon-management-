@@ -15,8 +15,8 @@ export interface AppTheme {
   accentBorder: string;
   outline: string;         // outlined pills
   divider: string;         // hairlines
-  headingGradient: readonly [string, string]; // big page titles
-  wordmarkGradient: readonly [string, string]; // "Salonova" text
+  headingGradient: readonly [string, string, ...string[]]; // big page titles
+  wordmarkGradient: readonly [string, string, ...string[]]; // "Salonova" text
   statusBar: 'dark-content' | 'light-content';
 }
 
@@ -29,10 +29,10 @@ const color: AppTheme = {
   textMuted: brand.fieldLabel,
   placeholder: brand.placeholder,
   accent: brand.purple,
-  accentSoft: 'rgba(104, 51, 124, 0.12)',
-  accentBorder: 'rgba(104, 51, 124, 0.2)',
+  accentSoft: 'rgba(107, 74, 58, 0.12)',
+  accentBorder: 'rgba(107, 74, 58, 0.2)',
   outline: brand.fieldLabel,
-  divider: 'rgba(85, 46, 81, 0.25)',
+  divider: 'rgba(46, 42, 40, 0.2)',
   headingGradient: gradients.heading,
   wordmarkGradient: gradients.wordmark,
   statusBar: 'dark-content',
@@ -42,7 +42,7 @@ const color: AppTheme = {
 const light: AppTheme = {
   ...color,
   mode: 'light',
-  bg: '#F8F6FA',
+   bg: '#FFFBF7',
 };
 
 const dark: AppTheme = {
