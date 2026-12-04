@@ -144,7 +144,7 @@ export function MyCustomersScreen() {
         {tab === 'assigned' ? (
           <>
             <FadeInView delay={120}>
-              <GradientCard style={styles.heroCard}>
+              <GradientCard style={styles.heroCard} tone={t.mode === 'dark' ? 'gradient' : 'cream'}>
                 <Text style={styles.heroLabel}>TODAY’S CUSTOMERS</Text>
                 <Text style={styles.heroValue}>{staffSummary.todaysCustomers}</Text>
                 <Text style={styles.heroCaption}>Only your allocated clients</Text>
@@ -168,7 +168,7 @@ export function MyCustomersScreen() {
 
             <FadeInView delay={240}>
               <View style={styles.search}>
-                <Feather name="search" size={18} color={t.textMuted} />
+                <Feather name="search" size={16} color={t.textMuted} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
@@ -255,7 +255,7 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
     fontSize: 11,
     letterSpacing: 2,
     color: t.textMuted,
-    marginTop: spacing.md,
+    marginTop: spacing.sm,
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   titleBox: { flex: 1 },
@@ -270,41 +270,42 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
     boxShadow: '0px 8px 16px rgba(43, 10, 59, 0.35)',
   },
   avatarText: { fontFamily: fonts.sansBold, fontSize: 16, color: brand.white },
-  block: { marginTop: spacing.md },
-  heroCard: { marginTop: spacing.md },
-  heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.85)' },
-  heroValue: { fontFamily: fonts.heading, fontSize: 46, color: brand.white, marginTop: 6 },
-  heroCaption: { fontFamily: fonts.sans, fontSize: 13, color: 'rgba(255,255,255,0.9)', marginTop: 4 },
-  statRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
-  statCard: {
-    flex: 1,
-    backgroundColor: t.surface,
-    borderRadius: 22,
-    padding: 18,
-    boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
-  },
+  block: { marginTop: spacing.sm },
+  heroCard: { marginTop: spacing.sm },
+  heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: t.mode === 'dark' ? 'rgba(255,255,255,0.85)' : t.textMuted },
+  heroValue: { fontFamily: fonts.heading, fontSize: 34, color: t.mode === 'dark' ? brand.white : t.text, marginTop: 2 },
+heroCaption: { fontFamily: fonts.sans, fontSize: 12, color: t.mode === 'dark' ? 'rgba(255,255,255,0.9)' : t.textMuted, marginTop: 2 },
+statRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+statCard: {
+  flex: 1,
+  backgroundColor: t.mode === 'dark' ? t.surface : brand.cream,
+  borderRadius: 18,
+  paddingVertical: 12,
+  paddingHorizontal: 14,
+  boxShadow: '0px 8px 20px rgba(107, 74, 58, 0.14)',
+},
   statLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: t.textMuted },
-  statValue: { fontFamily: fonts.heading, fontSize: 36, color: t.text, marginTop: 8 },
-  statCaption: { fontFamily: fonts.sans, fontSize: 12, color: t.textMuted, marginTop: 4 },
+ statValue: { fontFamily: fonts.heading, fontSize: 26, color: t.text, marginTop: 2 },
+statCaption: { fontFamily: fonts.sans, fontSize: 11, color: t.textMuted, marginTop: 2 },
   search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    height: 54,
-    marginTop: spacing.md,
-    paddingHorizontal: 18,
-    borderRadius: 18,
-    backgroundColor: t.surface,
-    boxShadow: '0px 6px 16px rgba(104, 51, 124, 0.12)',
-  },
-  searchInput: { flex: 1, fontFamily: fonts.sans, fontSize: 15, color: t.text },
-  chipRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
-  resultRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.md,
-  },
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+  height: 42,
+  marginTop: spacing.sm,
+  paddingHorizontal: 14,
+  borderRadius: 14,
+  backgroundColor: t.mode === 'dark' ? t.surface : brand.cream,
+  boxShadow: '0px 6px 16px rgba(104, 51, 124, 0.12)',
+},
+  searchInput: { flex: 1, fontFamily: fonts.sans, fontSize: 14, color: t.text },
+  chipRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+resultRow: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  marginTop: spacing.sm,
+},
   resultText: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
   reset: { fontFamily: fonts.sansBold, fontSize: 13, color: t.accent, textDecorationLine: 'underline' },
   empty: {

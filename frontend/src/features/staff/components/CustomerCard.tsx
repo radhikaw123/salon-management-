@@ -40,10 +40,10 @@ export function CustomerCard({ customer, expanded, onToggle, onView }: Props) {
           onPress={onToggle}
           style={styles.topRow}
         >
-          <LinearGradient
-            colors={[brand.logoTo, brand.purple]}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
+                    <LinearGradient
+            colors={[brand.plumDeep, brand.purple]}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
             style={styles.avatar}
           >
             <Text style={styles.initials}>{customer.initials}</Text>
@@ -87,7 +87,7 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
     borderRadius: 22,
     overflow: 'hidden',
     marginTop: 16,
-    boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
+        boxShadow: '0px 8px 20px rgba(107, 74, 58, 0.14)',
   },
   accent: { width: 5, backgroundColor: brand.purple },
   body: { flex: 1, padding: 16 },

@@ -1,17 +1,29 @@
 import React from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { gradients } from '@/shared/theme';
+import { brand, gradients } from '@/shared/theme';
 
 type Props = {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;        // outer spacing (margin)
   contentStyle?: StyleProp<ViewStyle>; // inner layout
   diagonal?: boolean;
+  tone?: 'gradient' | 'cream';
 };
 
-// Hero card: button gradient, soft glow shadow and two decorative rings
-export function GradientCard({ children, style, contentStyle, diagonal = false }: Props) {
+// Hero card: button gradient (or cream), soft shadow and two decorative rings
+export function GradientCard({ children, style, contentStyle, diagonal = false, tone = 'gradient' }: Props) {
+  if (tone === 'cream') {
+    return (
+      <View style={[styles.shadow, styles.creamShadow, style]}>
+        <View style={[styles.card, styles.cream, contentStyle]}>
+          <View pointerEvents="none" style={[styles.ringBig, styles.creamRingBig]} />
+          <View pointerEvents="none" style={[styles.ringSmall, styles.creamRingSmall]} />
+          {children}
+        </View>
+      </View>
+    );
+  }
   return (
     <View style={[styles.shadow, style]}>
       <LinearGradient
@@ -31,9 +43,11 @@ export function GradientCard({ children, style, contentStyle, diagonal = false }
 const styles = StyleSheet.create({
   shadow: {
     borderRadius: 26,
-    boxShadow: '0px 14px 28px rgba(104, 51, 124, 0.35)',
+    boxShadow: '0px 8px 16px rgba(107, 74, 58, 0.35)',
   },
+  creamShadow: { boxShadow: '0px 8px 20px rgba(107, 74, 58, 0.14)' },
   card: { borderRadius: 26, padding: 22, overflow: 'hidden' },
+  cream: { backgroundColor: brand.cream },
   ringBig: {
     position: 'absolute',
     right: -70,
@@ -53,4 +67,6 @@ const styles = StyleSheet.create({
     borderRadius: 70,
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
+  creamRingBig: { borderColor: 'rgba(107, 74, 58, 0.12)' },
+  creamRingSmall: { backgroundColor: 'rgba(107, 74, 58, 0.06)' },
 });

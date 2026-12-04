@@ -21,5 +21,5 @@ export const gradients = {
  button: [brand.rose, brand.purple, brand.rose],
   logo: [brand.logoFrom, brand.logoTo],
   wordmark: [brand.wordmarkFrom, brand.wordmarkTo],
-  heading: [brand.rose, brand.purple],
+  heading: [brand.rose, brand.purple,brand.rose],
 } as const;
