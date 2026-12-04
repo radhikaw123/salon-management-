@@ -7,7 +7,7 @@ export const colors = {
   cream: '#F6EBDD',
   muted: '#C9B7CC',
   white: '#FFFFFF',
-  lavender: '#EBDFF0',
+  lavender: '#fffbf7',
   gold: '#B8955A',
   fieldBorder: '#804D99',
   placeholder: '#8A7A93',
@@ -16,5 +16,5 @@ export const colors = {
 
 // Left-to-right button gradient used on the create account screen
 export const gradients = {
-  button: [colors.rose, colors.purple, colors.plumDeep],
+  button: [colors.rose, colors.purple, colors.rose],
 } as const;

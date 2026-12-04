@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
   wrap: {
     borderRadius: borderRadius.lg,
     overflow: 'hidden',
-    boxShadow: '0px 8px 18px rgba(104, 51, 124, 0.3)',
+        boxShadow: '0px 8px 18px rgba(107, 74, 58, 0.3)',
   },
   gradient: { height: 52, alignItems: 'center', justifyContent: 'center' },
   text: { color: brand.white, fontFamily: fonts.bodySemi, fontSize: 15 },

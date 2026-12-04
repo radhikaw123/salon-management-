@@ -6,25 +6,25 @@ export * from './themes';
 export * from './ThemeProvider';
 
 export const colors = {
-  plumDeep: '#2B0A3B',
-  purple: '#68337C',
-  rose: '#B6595B',
-  logoFrom: '#25162D',
-  logoTo: '#804D99',
-  lavender: '#F1EAF6',
+  plumDeep: '#2E2A28',
+  purple: '#6B4A3A',
+  rose: '#B76E79',
+  logoFrom: '#2E2A28',
+  logoTo: '#6B4A3A',
+  lavender: '#fffbf7',
   surface: '#FFFFFF',
-  border: '#E3D6EC',
-  textPrimary: '#2B0A3B',
-  textMuted: '#7A6A85',
+  border: '#F7E7CE',
+  textPrimary: '#2E2A28',
+  textMuted: '#6B4A3A',
   success: '#3E8E6B',
   danger: '#C0444F',
   white: '#FFFFFF',
 
   // Compatibility aliases
-  primary: '#68337C',
-  background: '#F1EAF6',
-  surfaceDark: '#2B0A3B',
-  textSecondary: '#7A6A85',
+  primary: '#6B4A3A',
+  background: '#FFFBF7',
+  surfaceDark: '#2E2A28',
+  textSecondary: '#6B4A3A',
   textInverse: '#FFFFFF',
   status: {
     booked: '#68337C',
@@ -42,7 +42,7 @@ export const gradients = {
   heroAccent: [colors.plumDeep, colors.purple, colors.rose],
   cardDark: ['#2B0A3B', '#4D1D5E'],
   tabBar: ['#2B0A3B', '#3E1552', '#54206E'],
-  button: [colors.rose, colors.purple, colors.plumDeep] as readonly [string, string, ...string[]],
+  button: [colors.rose, colors.purple, colors.rose] as readonly [string, string, ...string[]],
   wordmark: ['#26162D', '#761AA1'] as readonly [string, string, ...string[]],
   heading: [colors.rose, colors.purple] as readonly [string, string, ...string[]],
 } as const;
