@@ -14,6 +14,8 @@ import { formatDateTime, formatDuration } from '../format';
 import { mockHistory, mockStaffCustomers } from '../mock';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CustomerVisits'>;
+const roseOf = (t: AppTheme) => (t.mode === 'color' ? brand.rose : t.textMuted);
+const brownOf = (t: AppTheme) => (t.mode === 'color' ? brand.purple : t.text);
 
 function Stat({ label, value }: { label: string; value: string }) {
   const t = useTheme();
@@ -59,7 +61,7 @@ export function CustomerVisitsScreen({ navigation, route }: Props) {
           onPress={() => navigation.goBack()}
           style={styles.back}
         >
-          <Feather name="arrow-left" size={20} color={t.text} />
+         <Feather name="arrow-left" size={20} color={brownOf(t)} />
         </PressableScale>
 
         {!customer ? (
@@ -67,10 +69,10 @@ export function CustomerVisitsScreen({ navigation, route }: Props) {
         ) : (
           <>
             <FadeInView style={styles.header}>
-              <LinearGradient
-                colors={[brand.logoTo, brand.purple]}
-                start={{ x: 0.5, y: 0 }}
-                end={{ x: 0.5, y: 1 }}
+                           <LinearGradient
+                colors={t.avatarGradient}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
                 style={styles.avatar}
               >
                 <Text style={styles.avatarText}>{customer.initials}</Text>
@@ -100,7 +102,12 @@ export function CustomerVisitsScreen({ navigation, route }: Props) {
                     onPress={() => setSelectedId(v.id)}
                     style={styles.card}
                   >
-                    <View style={styles.accent} />
+                                       <LinearGradient
+                      colors={t.buttonGradient}
+                      start={{ x: 0.5, y: 0 }}
+                      end={{ x: 0.5, y: 1 }}
+                      style={styles.accent}
+                    />
                     <View style={styles.cardBody}>
                       <View style={styles.cardText}>
                         <StatusBadge label="COMPLETED" />
@@ -110,7 +117,7 @@ export function CustomerVisitsScreen({ navigation, route }: Props) {
                           {v.category} · {formatDuration(v.durationMin)}
                         </Text>
                       </View>
-                      <Feather name="chevron-right" size={20} color={t.textMuted} />
+                                            <Feather name="chevron-right" size={20} color={t.text} />
                     </View>
                   </PressableScale>
                 </FadeInView>
@@ -134,38 +141,38 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: t.surface,
-    boxShadow: '0px 6px 14px rgba(104, 51, 124, 0.16)',
+    backgroundColor: t.card,
+    boxShadow: '2px 5px 10px rgba(107, 74, 58, 0.25)',
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: spacing.md },
   avatar: {
     width: 72,
-    height: 72,
-    borderRadius: 22,
+    height: 80,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     boxShadow: '0px 8px 18px rgba(104, 51, 124, 0.35)',
   },
   avatarText: { fontFamily: fonts.heading, fontSize: 26, color: brand.white },
   headerText: { flex: 1 },
-  eyebrow: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: t.textMuted },
-  name: { fontFamily: fonts.heading, fontSize: 30, color: t.text, marginTop: 2 },
-  phone: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
+  eyebrow: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: t.text },
+  name: { fontFamily: fonts.heading, fontSize: 30, color: roseOf(t), marginTop: 2 },
+  phone: { fontFamily: fonts.sans, fontSize: 13, color: roseOf(t) },
   statRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
   stat: {
     flex: 1,
     padding: 16,
-    borderRadius: 20,
-    backgroundColor: t.surface,
-    boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
+    borderRadius: 22,
+    backgroundColor: t.card,
+    boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.25)',
   },
-  statLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: t.textMuted },
-  statValue: { fontFamily: fonts.heading, fontSize: 22, color: t.text, marginTop: 6 },
+ statLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: t.text },
+ statValue: { fontFamily: fonts.headingBold, fontSize: 24, color: brownOf(t), marginTop: 6 },
   section: {
     fontFamily: fonts.sansMedium,
     fontSize: 11,
     letterSpacing: 2,
-    color: t.textMuted,
+    color: t.text,
     marginTop: spacing.lg,
   },
   empty: {
@@ -180,12 +187,12 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
     backgroundColor: t.surface,
     borderRadius: 22,
     overflow: 'hidden',
-    marginTop: 14,
-    boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
+    marginTop: 12,
+    boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.28)',
   },
-  accent: { width: 5, backgroundColor: brand.purple },
-  cardBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
-  cardText: { flex: 1, gap: 3 },
-  service: { fontFamily: fonts.heading, fontSize: 21, color: t.text },
-  meta: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
+  accent: { width: 5},
+  cardBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14 },
+  cardText: { flex: 1, gap: 2 },
+  service: { fontFamily: fonts.heading, fontSize: 20, color: t.text },
+  meta: { fontFamily: fonts.sans, fontSize: 12, color: roseOf(t) },
 });
