@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, View, Text, TextInput, Pressable, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
@@ -51,11 +51,31 @@ function buildMonthOptions() {
   return options;
 }
 
+function TrendBar({ height, color, index }: { height: number; color: string; index: number }) {
+  const rise = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const animation = Animated.timing(rise, {
+      toValue: 1, duration: 420, delay: 80 + index * 45,
+      easing: Easing.out(Easing.cubic), useNativeDriver: true, isInteraction: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [index, rise]);
+  return (
+    <View style={{ width: 8, height, overflow: 'hidden', borderRadius: 6 }}>
+      <Animated.View style={{
+        width: '100%', height, borderRadius: 6, backgroundColor: color,
+        transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }],
+      }} />
+    </View>
+  );
+}
+
 export function HistoryView() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const dark = t.mode === 'dark';
-const rose = dark ? t.textMuted : brand.rose;
+ 
+const rose = t.mode === 'color' ? brand.rose : t.textMuted;
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('All services');
   const [period, setPeriod] = useState<Period>('week');
@@ -111,17 +131,8 @@ const rose = dark ? t.textMuted : brand.rose;
           </View>
           <View style={styles.bars}>
             {weeklyTrend.map((v, i) => (
-              <View
-                key={i}
-                style={[
-                  styles.bar,
-                  {
-                    height: 14 + v * 66,
-                    backgroundColor:
-                      i === weeklyTrend.length - 1 ? brand.white : 'rgba(255,255,255,0.4)',
-                  },
-                ]}
-              />
+              <TrendBar key={i} index={i} height={14 + v * 66}
+                color={i === weeklyTrend.length - 1 ? brand.white : 'rgba(255,255,255,0.4)'} />
             ))}
           </View>
         </GradientCard>
@@ -194,12 +205,17 @@ const rose = dark ? t.textMuted : brand.rose;
               onPress={() => navigation.navigate('CustomerVisits', { customerId: c.id })}
               style={styles.card}
             >
-              <View style={styles.accent} />
+                                          <LinearGradient
+                colors={t.buttonGradient}
+                start={{ x: 0.5, y: 0 }}
+                end={{ x: 0.5, y: 1 }}
+                style={styles.accent}
+              />
               <View style={styles.cardBody}>
                 <LinearGradient
-                 colors={dark ? t.buttonGradient : [brand.plumDeep, brand.purple]}
-                  start={{ x: 0.5, y: 0 }}
-                  end={{ x: 0.5, y: 1 }}
+                  colors={t.avatarGradient}
+                  start={{ x: 0, y: 0.5 }}
+                  end={{ x: 1, y: 0.5 }}
                   style={styles.avatar}
                 >
                   <Text style={styles.initials}>{c.initials}</Text>
@@ -209,7 +225,7 @@ const rose = dark ? t.textMuted : brand.rose;
                   <Text style={styles.name}>{c.name}</Text>
                   <Text style={styles.service}>{h.service}</Text>
                 </View>
-                <Feather name="chevron-right" size={20} color={t.textMuted} />
+                <Feather name="chevron-right" size={20} color={t.text} />
               </View>
             </PressableScale>
           </FadeInView>
@@ -235,7 +251,6 @@ heroContent: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'sp
   heroValue: { fontFamily: fonts.heading, fontSize: 30, color: brand.white, marginTop: 4 },
 heroCaption: { fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,255,255,0.9)', marginTop: 4 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
-  bar: { width: 12, borderRadius: 6 },
  search: {
   flexDirection: 'row',
   alignItems: 'center',
@@ -266,13 +281,13 @@ resultRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-
   borderRadius: 22,
   overflow: 'hidden',
   marginTop: 10,
-  boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
+  boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.28)',
 },
-  accent: { width: 5, backgroundColor: t.mode === 'dark' ? t.textMuted : brand.purple },
-  cardBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
-avatar: { width: 64, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  accent: { width: 5 },
+  cardBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 10 },
+avatar: { width: 96, height: 44, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
 initials: { fontFamily: fonts.heading, fontSize: 18, color: brand.white },
-  cardText: { flex: 1, gap: 3 },
-  name: { fontFamily: fonts.heading, fontSize: 18, color: t.text },
-  service: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
+  cardText: { flex: 1, gap: 2 },
+  name: { fontFamily: fonts.heading, fontSize: 18, lineHeight: 22, color: t.text },
+  service: { fontFamily: fonts.sans, fontSize: 12, color: t.mode === 'color' ? brand.rose : t.textMuted },
 });

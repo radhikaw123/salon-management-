@@ -44,7 +44,7 @@ export function CustomerCard({ customer, expanded, onToggle, onView }: Props) {
           style={styles.topRow}
         >
                     <LinearGradient
-           colors={isColor ? [brand.plumDeep, brand.purple] : t.buttonGradient}
+           colors={t.avatarGradient}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={styles.avatar}

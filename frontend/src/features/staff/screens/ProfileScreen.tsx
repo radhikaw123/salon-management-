@@ -62,6 +62,8 @@ export function ProfileScreen() {
 
   const subtitle = route.params?.subtitle ?? (isOwnerDefault ? 'Salon Owner & Director · ID OWN-0001' : `Employee ID ${staffSummary.employeeId}`);
   const caption = route.params?.caption ?? (isOwnerDefault ? 'OWNER WORKSPACE' : 'STAFF WORKSPACE');
+    // role comes from the page caption: OWNER WORKSPACE, RECEPTION DESK, STAFF WORKSPACE
+  const role = caption.includes('OWNER') ? 'owner' : caption.includes('RECEPTION') ? 'reception' : 'staff';
 
   // Dynamic Initials Monogram
   const computedInitials = useMemo(() => {
@@ -146,7 +148,7 @@ export function ProfileScreen() {
     Alert.alert('Password Updated', 'Your password has been changed successfully.');
   };
 
-  const performLogout = async () => {
+   const performLogout = async () => {
     try {
       await useAuthStore.getState().logout?.();
     } catch (e) {
@@ -159,34 +161,13 @@ export function ProfileScreen() {
       rootNav = rootNav.getParent();
     }
 
-    // Reset to Login screen on root navigator
-    try {
-      rootNav.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [{ name: 'Login', params: { role: 'owner' } }],
-        })
-      );
-    } catch {
-      try {
-        if (rootNav.reset) {
-          rootNav.reset({
-            index: 0,
-            routes: [{ name: 'Login', params: { role: 'owner' } }],
-          });
-        } else {
-          rootNav.navigate('Login', { role: 'owner' });
-        }
-      } catch {
-        try {
-          navigation.navigate('Login', { role: 'owner' });
-        } catch {
-          try {
-            navigation.navigate('Welcome');
-          } catch (_) {}
-        }
-      }
-    }
+    // Reset to this role's login screen
+    rootNav.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: 'Login', params: { role } }],
+      })
+    );
   };
 
   const handleLogout = () => {
