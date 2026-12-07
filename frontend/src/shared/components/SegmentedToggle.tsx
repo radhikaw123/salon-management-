@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { Text, Pressable, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { brand, gradients, fonts, useTheme, type AppTheme } from '@/shared/theme';
+import { brand, gradients, fonts, useTheme, type AppTheme, colors } from '@/shared/theme';
 
 type Option<T extends string> = { key: T; label: string };
 
@@ -17,7 +17,7 @@ export function SegmentedToggle<T extends string>({ options, value, onChange }: 
   const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <LinearGradient
-      colors={gradients.button}
+      colors={t.buttonGradient}
       start={{ x: 0, y: 0.5 }}
       end={{ x: 1, y: 0.5 }}
       style={styles.wrap}
@@ -45,8 +45,9 @@ export function SegmentedToggle<T extends string>({ options, value, onChange }: 
 const makeStyles = (t: AppTheme) => StyleSheet.create({
   wrap: { flexDirection: 'row', padding: 4, borderRadius: 22 },
   item: { flex: 1, height: 46, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  itemActive: { backgroundColor: t.surface },
+  itemActive: { backgroundColor: t.mode === 'dark' ? '#FFFFFF' : t.surface },
+textActive: { color: t.mode === 'dark' ? '#000000' : t.text },
+textInactive: { color: t.buttonText },
   text: { fontFamily: fonts.sansMedium, fontSize: 15 },
-  textActive: { color: t.text },
-  textInactive: { color: brand.white },
+  
 });

@@ -2,6 +2,7 @@ import React from 'react';
 import { View, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { brand, gradients } from '@/shared/theme';
+import { useTheme } from '@/shared/theme';   // drop brand, it's now unused
 
 type Props = {
   children: React.ReactNode;
@@ -13,6 +14,7 @@ type Props = {
 
 // Hero card: button gradient (or cream), soft shadow and two decorative rings
 export function GradientCard({ children, style, contentStyle, diagonal = false, tone = 'gradient' }: Props) {
+  const t = useTheme();
   if (tone === 'cream') {
     return (
       <View style={[styles.shadow, styles.creamShadow, style]}>
@@ -27,7 +29,7 @@ export function GradientCard({ children, style, contentStyle, diagonal = false, 
   return (
     <View style={[styles.shadow, style]}>
       <LinearGradient
-        colors={gradients.button}
+        colors={t.buttonGradient}
         start={diagonal ? { x: 0, y: 0 } : { x: 0.5, y: 0 }}
         end={diagonal ? { x: 1, y: 1 } : { x: 0.5, y: 1 }}
         style={[styles.card, contentStyle]}

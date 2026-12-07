@@ -3,7 +3,7 @@ import { Text, StyleSheet, StyleProp, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { brand, gradients, fonts, borderRadius } from '@/shared/theme';
 import { PressableScale } from './PressableScale';
-
+import { useTheme } from '@/shared/theme';
 type Props = {
   title: string;
   onPress: () => void;
@@ -12,6 +12,7 @@ type Props = {
 };
 
 export function GradientButton({ title, onPress, style ,compact = false }: Props) {
+  const t = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
@@ -20,7 +21,7 @@ export function GradientButton({ title, onPress, style ,compact = false }: Props
       style={[styles.wrap, style]}
     >
       <LinearGradient
-        colors={gradients.button}
+        colors={t.buttonGradient}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={styles.gradient}

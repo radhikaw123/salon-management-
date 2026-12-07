@@ -33,9 +33,9 @@ export function PillRow<T extends string>({ options, value, onChange }: Props<T>
           >
             {active ? (
               <LinearGradient
-                colors={[brand.logoTo, brand.purple]}
-                start={{ x: 0.5, y: 0 }}
-                end={{ x: 0.5, y: 1 }}
+                colors={t.mode === 'dark' ? t.buttonGradient : ['#C27D88', '#6b4a3a', '#B56B78']}
+start={{ x: 0, y: 0.5 }}
+end={{ x: 1, y: 0.5 }}
                 style={[styles.pill, styles.pillActive]}
               >
                 <Text style={[styles.text, styles.textActive]}>{o.label}</Text>
@@ -56,7 +56,7 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
   row: { gap: 10, paddingVertical: 4 },
   pill: { height: 40, paddingHorizontal: 18, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   pillActive: { boxShadow: '0px 6px 14px rgba(104, 51, 124, 0.3)' },
-  pillOutline: { borderWidth: 1, borderColor: t.outline, backgroundColor: t.surface },
-  text: { fontFamily: fonts.sansMedium, fontSize: 14, color: t.text },
-  textActive: { color: brand.white },
+   pillOutline: { borderWidth: 1, borderColor: t.outline, backgroundColor: t.card },
+text: { fontFamily: fonts.sansMedium, fontSize: 14, color: t.mode === 'dark' ? t.text : brand.rose },
+textActive: { color: '#FFFFFF' },
 });

@@ -40,7 +40,7 @@ const OPTIONS: { mode: ThemeMode; label: string; hint: string }[] = [
   { mode: 'light', label: 'Light theme', hint: 'Clean white background' },
 ];
 
-const LOGOUT_GRADIENT = ['#BA5C63', '#7A3273', '#3E104B', '#22062C'] as const;
+const LOGOUT_GRADIENT = ['#C27D88', '#6b4a3a', '#B56B78'] as const;
 
 export function ProfileScreen() {
   const navigation = useNavigation<any>();
@@ -227,7 +227,7 @@ export function ProfileScreen() {
               <Text style={styles.subtitle}>{subtitle}</Text>
             </View>
             <LinearGradient
-              colors={gradients.logo}
+              colors={t.mode === 'dark' ? t.buttonGradient : LOGOUT_GRADIENT}
               locations={[0.2, 1]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
@@ -378,7 +378,7 @@ export function ProfileScreen() {
             style={styles.logoutBtnOuter}
           >
             <LinearGradient
-              colors={LOGOUT_GRADIENT}
+              colors={t.mode === 'color' ? LOGOUT_GRADIENT : t.buttonGradient}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={styles.logoutGradient}
@@ -771,7 +771,7 @@ const makeStyles = (t: AppTheme) =>
     logoutBtnText: {
       fontFamily: fonts.sansBold,
       fontSize: 15,
-      color: brand.white,
+      color:t.buttonText,
       letterSpacing: 0.3,
     },
     /* Modal styles */
@@ -869,14 +869,14 @@ const makeStyles = (t: AppTheme) =>
       flex: 1,
       paddingVertical: 13,
       borderRadius: radius.pill,
-      backgroundColor: t.accent,
+      backgroundColor: t.mode === 'color' ? t.accent : t.buttonGradient[0],
       alignItems: 'center',
       justifyContent: 'center',
     },
     btnPrimaryText: {
       fontFamily: fonts.sansBold,
       fontSize: 14,
-      color: brand.white,
+      color: t.mode === 'color' ? brand.white : t.buttonText,
     },
     /* Logout Confirmation Modal Styles */
     logoutModalBackdrop: {

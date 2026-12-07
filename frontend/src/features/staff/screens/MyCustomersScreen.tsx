@@ -144,7 +144,7 @@ export function MyCustomersScreen() {
         {tab === 'assigned' ? (
           <>
             <FadeInView delay={120}>
-              <GradientCard style={styles.heroCard} tone={t.mode === 'dark' ? 'gradient' : 'cream'}>
+              <GradientCard style={styles.heroCard} tone="gradient">
                 <Text style={styles.heroLabel}>TODAY’S CUSTOMERS</Text>
                 <Text style={styles.heroValue}>{staffSummary.todaysCustomers}</Text>
                 <Text style={styles.heroCaption}>Only your allocated clients</Text>
@@ -272,16 +272,16 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
   avatarText: { fontFamily: fonts.sansBold, fontSize: 16, color: brand.white },
   block: { marginTop: spacing.sm },
   heroCard: { marginTop: spacing.sm },
-  heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: t.mode === 'dark' ? 'rgba(255,255,255,0.85)' : t.textMuted },
-  heroValue: { fontFamily: fonts.heading, fontSize: 34, color: t.mode === 'dark' ? brand.white : t.text, marginTop: 2 },
-heroCaption: { fontFamily: fonts.sans, fontSize: 12, color: t.mode === 'dark' ? 'rgba(255,255,255,0.9)' : t.textMuted, marginTop: 2 },
+heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.85)' },
+heroValue: { fontFamily: fonts.heading, fontSize: 34, color: brand.white, marginTop: 2 },
+heroCaption: { fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,255,255,0.9)', marginTop: 2 },
 statRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
 statCard: {
   flex: 1,
-  backgroundColor: t.mode === 'dark' ? t.surface : brand.cream,
-  borderRadius: 18,
+ backgroundColor: t.card,   
   paddingVertical: 12,
   paddingHorizontal: 14,
+  borderRadius: 18,
   boxShadow: '0px 8px 20px rgba(107, 74, 58, 0.14)',
 },
   statLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: t.textMuted },
@@ -295,7 +295,7 @@ statCaption: { fontFamily: fonts.sans, fontSize: 11, color: t.textMuted, marginT
   marginTop: spacing.sm,
   paddingHorizontal: 14,
   borderRadius: 14,
-  backgroundColor: t.mode === 'dark' ? t.surface : brand.cream,
+  backgroundColor: t.card,   
   boxShadow: '0px 6px 16px rgba(104, 51, 124, 0.12)',
 },
   searchInput: { flex: 1, fontFamily: fonts.sans, fontSize: 14, color: t.text },

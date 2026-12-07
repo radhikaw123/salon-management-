@@ -54,6 +54,8 @@ function buildMonthOptions() {
 export function HistoryView() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const dark = t.mode === 'dark';
+const rose = dark ? t.textMuted : brand.rose;
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('All services');
   const [period, setPeriod] = useState<Period>('week');
@@ -127,12 +129,12 @@ export function HistoryView() {
 
       <FadeInView delay={80}>
         <View style={styles.search}>
-          <Feather name="search" size={18} color={t.textMuted} />
+          <Feather name="search" size={16} color={rose} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             placeholder="Search customer history"
-            placeholderTextColor={t.placeholder}
+            placeholderTextColor={rose}
             style={styles.searchInput}
             autoCorrect={false}
           />
@@ -195,7 +197,7 @@ export function HistoryView() {
               <View style={styles.accent} />
               <View style={styles.cardBody}>
                 <LinearGradient
-                  colors={[brand.logoTo, brand.purple]}
+                 colors={dark ? t.buttonGradient : [brand.plumDeep, brand.purple]}
                   start={{ x: 0.5, y: 0 }}
                   end={{ x: 0.5, y: 1 }}
                   style={styles.avatar}
@@ -226,34 +228,29 @@ export function HistoryView() {
 }
 
 const makeStyles = (t: AppTheme) => StyleSheet.create({
-  hero: { marginTop: spacing.md },
-  heroContent: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+hero: { marginTop: spacing.sm },
+heroContent: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingVertical: 16 },
   heroText: { flex: 1 },
   heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.85)' },
-  heroValue: { fontFamily: fonts.heading, fontSize: 34, color: brand.white, marginTop: 8 },
-  heroCaption: { fontFamily: fonts.sans, fontSize: 13, color: 'rgba(255,255,255,0.9)', marginTop: 6 },
+  heroValue: { fontFamily: fonts.heading, fontSize: 30, color: brand.white, marginTop: 4 },
+heroCaption: { fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,255,255,0.9)', marginTop: 4 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   bar: { width: 12, borderRadius: 6 },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    height: 54,
-    marginTop: spacing.md,
-    paddingHorizontal: 18,
-    borderRadius: 18,
-    backgroundColor: t.surface,
-    boxShadow: '0px 6px 16px rgba(104, 51, 124, 0.12)',
-  },
-  searchInput: { flex: 1, fontFamily: fonts.sans, fontSize: 15, color: t.text },
-  chipRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
-  pills: { marginTop: spacing.md },
-  resultRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.md,
-  },
+ search: {
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: 8,
+  height: 42,
+  marginTop: spacing.sm,
+  paddingHorizontal: 14,
+  borderRadius: 14,
+  backgroundColor: t.card,
+  boxShadow: '0px 6px 16px rgba(104, 51, 124, 0.12)',
+},
+ searchInput: { flex: 1, fontFamily: fonts.sans, fontSize: 14, color: t.text },
+chipRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
+pills: { marginTop: spacing.sm },
+resultRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: spacing.sm },
   resultText: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
   reset: { fontFamily: fonts.sansBold, fontSize: 13, color: t.accent, textDecorationLine: 'underline' },
   empty: {
@@ -264,18 +261,18 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
     marginTop: spacing.xl,
   },
   card: {
-    flexDirection: 'row',
-    backgroundColor: t.surface,
-    borderRadius: 22,
-    overflow: 'hidden',
-    marginTop: 14,
-    boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
-  },
-  accent: { width: 5, backgroundColor: brand.purple },
-  cardBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
-  avatar: { width: 84, height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  initials: { fontFamily: fonts.heading, fontSize: 22, color: brand.white },
+  flexDirection: 'row',
+  backgroundColor: t.surface,
+  borderRadius: 22,
+  overflow: 'hidden',
+  marginTop: 10,
+  boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
+},
+  accent: { width: 5, backgroundColor: t.mode === 'dark' ? t.textMuted : brand.purple },
+  cardBody: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 },
+avatar: { width: 64, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+initials: { fontFamily: fonts.heading, fontSize: 18, color: brand.white },
   cardText: { flex: 1, gap: 3 },
-  name: { fontFamily: fonts.heading, fontSize: 20, color: t.text },
+  name: { fontFamily: fonts.heading, fontSize: 18, color: t.text },
   service: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
 });

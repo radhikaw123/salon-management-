@@ -15,8 +15,10 @@ type Props = {
 };
 
 function Info({ label, value }: { label: string; value: string }) {
+  
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  
   return (
     <View style={styles.info}>
       <Text style={styles.label}>{label}</Text>
@@ -29,6 +31,7 @@ function Info({ label, value }: { label: string; value: string }) {
 export function CustomerCard({ customer, expanded, onToggle, onView }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const isColor = t.mode === 'color';
   return (
     <View style={styles.card}>
       <View style={styles.accent} />
@@ -41,7 +44,7 @@ export function CustomerCard({ customer, expanded, onToggle, onView }: Props) {
           style={styles.topRow}
         >
                     <LinearGradient
-            colors={[brand.plumDeep, brand.purple]}
+           colors={isColor ? [brand.plumDeep, brand.purple] : t.buttonGradient}
             start={{ x: 0, y: 0.5 }}
             end={{ x: 1, y: 0.5 }}
             style={styles.avatar}
@@ -89,7 +92,7 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
     marginTop: 16,
         boxShadow: '0px 8px 20px rgba(107, 74, 58, 0.14)',
   },
-  accent: { width: 5, backgroundColor: brand.purple },
+  accent: { width: 5, backgroundColor: t.mode === 'color' ? brand.purple : t.accent },
   body: { flex: 1, padding: 16 },
   topRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatar: {
