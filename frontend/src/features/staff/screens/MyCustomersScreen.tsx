@@ -66,6 +66,7 @@ function StatCard({ label, value, caption, onPress }: StatProps) {
 
 export function MyCustomersScreen() {
   const t = useTheme();
+  const rose = t.mode === 'color' ? brand.rose : t.textMuted;
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>('assigned');
@@ -141,6 +142,7 @@ export function MyCustomersScreen() {
           <SegmentedToggle options={TABS} value={tab} onChange={setTab} />
         </FadeInView>
 
+        <FadeInView key={tab}>
         {tab === 'assigned' ? (
           <>
             <FadeInView delay={120}>
@@ -168,12 +170,12 @@ export function MyCustomersScreen() {
 
             <FadeInView delay={240}>
               <View style={styles.search}>
-                <Feather name="search" size={16} color={t.textMuted} />
+                <Feather name="search" size={16} color={rose} />
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
                   placeholder="Search name or phone number"
-                  placeholderTextColor={t.placeholder}
+                   placeholderTextColor={rose}
                   style={styles.searchInput}
                   autoCorrect={false}
                 />
@@ -238,6 +240,7 @@ export function MyCustomersScreen() {
         ) : (
           <HistoryView />
         )}
+        </FadeInView>
       </ScrollView>
 
       <CustomerDetailSheet customer={selected} onClose={() => setSelectedId(null)} />

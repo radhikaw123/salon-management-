@@ -1,38 +1,45 @@
-import React, { useMemo } from 'react';
-import { Text, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { brand, gradients, fonts, useTheme, type AppTheme, colors } from '@/shared/theme';
-
-type Option<T extends string> = { key: T; label: string };
+import { fonts, useTheme } from '@/shared/theme';
 
 type Props<T extends string> = {
-  options: Option<T>[];
+  options: { key: T; label: string }[];
   value: T;
   onChange: (key: T) => void;
 };
 
-// Two-option toggle with the button gradient and a white active pill
 export function SegmentedToggle<T extends string>({ options, value, onChange }: Props<T>) {
   const t = useTheme();
-  const styles = useMemo(() => makeStyles(t), [t]);
+  const [width, setWidth] = useState(0);
+  const index = options.findIndex((o) => o.key === value);
+  const itemWidth = Math.max(0, width - 8) / Math.max(1, options.length);
+  const position = useRef(new Animated.Value(Math.max(0, index))).current;
+  useEffect(() => {
+    if (index < 0) return;
+    const animation = Animated.timing(position, {
+      toValue: index, duration: 230, easing: Easing.out(Easing.cubic),
+      useNativeDriver: true, isInteraction: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [index, position]);
+
   return (
-    <LinearGradient
-      colors={t.buttonGradient}
-      start={{ x: 0, y: 0.5 }}
-      end={{ x: 1, y: 0.5 }}
-      style={styles.wrap}
-    >
+    <LinearGradient colors={t.buttonGradient} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }}
+      style={styles.wrap} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+      {index >= 0 && itemWidth > 0 && (
+        <Animated.View pointerEvents="none" style={[styles.pill, {
+          width: itemWidth, backgroundColor: t.mode === 'dark' ? '#FFFFFF' : t.surface,
+          transform: [{ translateX: Animated.multiply(position, itemWidth) }],
+        }]} />
+      )}
       {options.map((o) => {
         const active = o.key === value;
         return (
-          <Pressable
-            key={o.key}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: active }}
-            onPress={() => onChange(o.key)}
-            style={[styles.item, active && styles.itemActive]}
-          >
-            <Text style={[styles.text, active ? styles.textActive : styles.textInactive]}>
+          <Pressable key={o.key} accessibilityRole="tab" accessibilityState={{ selected: active }}
+            onPress={() => onChange(o.key)} style={({ pressed }) => [styles.item, pressed && styles.pressed]}>
+            <Text style={[styles.text, { color: active ? (t.mode === 'dark' ? '#000000' : t.text) : t.buttonText }]}>
               {o.label}
             </Text>
           </Pressable>
@@ -42,12 +49,10 @@ export function SegmentedToggle<T extends string>({ options, value, onChange }: 
   );
 }
 
-const makeStyles = (t: AppTheme) => StyleSheet.create({
+const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', padding: 4, borderRadius: 22 },
+  pill: { position: 'absolute', top: 4, left: 4, height: 46, borderRadius: 18 },
   item: { flex: 1, height: 46, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  itemActive: { backgroundColor: t.mode === 'dark' ? '#FFFFFF' : t.surface },
-textActive: { color: t.mode === 'dark' ? '#000000' : t.text },
-textInactive: { color: t.buttonText },
+  pressed: { opacity: 0.75 },
   text: { fontFamily: fonts.sansMedium, fontSize: 15 },
-  
 });

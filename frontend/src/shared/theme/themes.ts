@@ -4,6 +4,7 @@ export type ThemeMode = 'color' | 'dark' | 'light';
 
 // Every screen reads these tokens through useTheme()
 export interface AppTheme {
+  
   mode: ThemeMode;
   bg: string;              // screen background
   surface: string;         // cards, chips, inputs, popups' cards
@@ -21,6 +22,7 @@ export interface AppTheme {
   card: string;            // cream cards, search bar, idle chips
   buttonGradient: readonly [string, string, ...string[]]; // filled buttons, active chips, avatars
   buttonText: string;      // text on those buttons
+  avatarGradient: readonly [string, string, ...string[]]; // initials badges (like AH, RK)
 }
 
 // The original Salonova look (lavender background)
@@ -42,10 +44,21 @@ const color: AppTheme = {
   card: brand.cream,
   buttonGradient: gradients.button,
   buttonText: brand.white,
+  avatarGradient: gradients.logo, // dark brown, #2E2A28 to #6B4A3A (your Figma)
 };
 
 // Clean white look: cards and buttons are soft translucent shades, no gradients
-const light: AppTheme = { ...color, mode: 'light', bg: '#FFFFFF' };
+// Clean white look: black text, no colored text
+const light: AppTheme = {
+  ...color,
+  mode: 'light',
+  bg: '#FFFFFF',
+  text: '#111111',
+  accent: '#111111',
+  placeholder: '#7A7A7A',
+  headingGradient: ['#111111', '#111111'],
+  wordmarkGradient: ['#111111', '#111111'],
+};
 // Black background, white text, translucent buttons and cards, no gradients
 const dark: AppTheme = {
   mode: 'dark',
@@ -65,6 +78,7 @@ const dark: AppTheme = {
   card: 'rgba(255, 255, 255, 0.06)',
   buttonGradient: ['#000000', '#2A2A30', '#000000'],
   buttonText: '#FFFFFF',
+  avatarGradient: ['#000000', '#2A2A30', '#000000'],
 };
 
 export const themes: Record<ThemeMode, AppTheme> = { color, light, dark };
