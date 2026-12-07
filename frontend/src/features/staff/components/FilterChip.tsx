@@ -19,7 +19,7 @@ type Props = {
 export function FilterChip({ label, onPress, icon, trailingIcon, active = false, align = 'center' }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const color = active ? brand.white : t.textMuted;
+  const color = active ? t.buttonText : t.mode === 'color' ? brand.rose : t.textMuted;
   return (
     <PressableScale
       accessibilityRole="button"
@@ -28,7 +28,7 @@ export function FilterChip({ label, onPress, icon, trailingIcon, active = false,
       style={[
         styles.chip,
         align === 'center' ? styles.center : styles.start,
-        active && styles.active,
+        
       ]}
     >
       {active && (
@@ -40,7 +40,7 @@ export function FilterChip({ label, onPress, icon, trailingIcon, active = false,
   />
 )}
       {icon && <Feather name={icon} size={16} color={color} />}
-      <Text style={[styles.text, active && styles.textActive]} numberOfLines={1}>
+      <Text style={[styles.text, { color }]} numberOfLines={1}>
         {label}
       </Text>
       {trailingIcon && (
@@ -57,13 +57,13 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderRadius: 14,
-    backgroundColor: t.surface,
+    backgroundColor: t.card,
     boxShadow: '0px 6px 16px rgba(104, 51, 124, 0.12)',
   },
   center: { justifyContent: 'center', paddingHorizontal: 12 },
   start: { paddingHorizontal: 16 },
   active: {},
   text: { flexShrink: 1, fontFamily: fonts.sansMedium, fontSize: 14, color: t.text },
-  textActive: { color: brand.white },
+   
   trailing: { marginLeft: 'auto' },
 });

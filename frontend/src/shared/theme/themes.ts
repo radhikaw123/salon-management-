@@ -18,6 +18,9 @@ export interface AppTheme {
   headingGradient: readonly [string, string, ...string[]]; // big page titles
   wordmarkGradient: readonly [string, string, ...string[]]; // "Salonova" text
   statusBar: 'dark-content' | 'light-content';
+  card: string;            // cream cards, search bar, idle chips
+  buttonGradient: readonly [string, string, ...string[]]; // filled buttons, active chips, avatars
+  buttonText: string;      // text on those buttons
 }
 
 // The original Salonova look (lavender background)
@@ -36,30 +39,32 @@ const color: AppTheme = {
   headingGradient: gradients.heading,
   wordmarkGradient: gradients.wordmark,
   statusBar: 'dark-content',
+  card: brand.cream,
+  buttonGradient: gradients.button,
+  buttonText: brand.white,
 };
 
-// Same palette on a clean, near-white background
-const light: AppTheme = {
-  ...color,
-  mode: 'light',
-   bg: '#FFFBF7',
-};
-
+// Clean white look: cards and buttons are soft translucent shades, no gradients
+const light: AppTheme = { ...color, mode: 'light', bg: '#FFFFFF' };
+// Black background, white text, translucent buttons and cards, no gradients
 const dark: AppTheme = {
   mode: 'dark',
-  bg: '#150720',
-  surface: '#26112F',
-  text: brand.cream,
-  textMuted: '#BCA7C4',
-  placeholder: '#8A7A93',
-  accent: '#C79BDB',
-  accentSoft: 'rgba(107, 74, 58, 0.12)',
-  accentBorder: 'rgba(107, 74, 58, 0.2)',
-  outline: '#8F6FA0',
-  divider: 'rgba(46, 42, 40, 0.2)',
-  headingGradient: [brand.rose, '#B98BD1'],
-  wordmarkGradient: ['#E9D5F2', '#B98BD1'],
+  bg: '#0B0B0D',
+  surface: '#1A1A1E',
+  text: '#FFFFFF',
+  textMuted: '#A9A9B3',
+  placeholder: '#77777F',
+  accent: '#FFFFFF',
+  accentSoft: 'rgba(255, 255, 255, 0.08)',
+  accentBorder: 'rgba(255, 255, 255, 0.16)',
+  outline: '#8A8A94',
+  divider: 'rgba(255, 255, 255, 0.14)',
+  headingGradient: ['#FFFFFF', '#FFFFFF'],
+  wordmarkGradient: ['#FFFFFF', '#FFFFFF'],
   statusBar: 'light-content',
+  card: 'rgba(255, 255, 255, 0.06)',
+  buttonGradient: ['#000000', '#2A2A30', '#000000'],
+  buttonText: '#FFFFFF',
 };
 
 export const themes: Record<ThemeMode, AppTheme> = { color, light, dark };

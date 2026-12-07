@@ -4,12 +4,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { StaffTabParamList } from '@/navigation/types';
-import { brand, gradients, fonts } from '@/shared/theme';
+import { brand, gradients, fonts, useTheme } from '@/shared/theme';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { staffSummary } from '../mock';
 
 // Round initials badge at the top right of the pages. Opens the Profile page.
 export function StaffAvatar({ initials = staffSummary.initials }: { initials?: string }) {
+  const t = useTheme();
   const navigation = useNavigation<BottomTabNavigationProp<StaffTabParamList>>();
   return (
     <PressableScale
@@ -18,7 +19,7 @@ export function StaffAvatar({ initials = staffSummary.initials }: { initials?: s
       onPress={() => navigation.navigate('Profile')}
     >
             <LinearGradient
-        colors={gradients.button}
+        colors={t.buttonGradient}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={styles.avatar}
@@ -27,8 +28,8 @@ export function StaffAvatar({ initials = staffSummary.initials }: { initials?: s
       </LinearGradient>
     </PressableScale>
   );
-}
-
+} 
+ 
 const styles = StyleSheet.create({
   avatar: {
     width: 52,
