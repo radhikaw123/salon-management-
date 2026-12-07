@@ -34,7 +34,7 @@ export function BottomSheet({ visible, onClose, children }: Props) {
 }
 
 const makeStyles = (t: AppTheme) => StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(43, 10, 59, 0.45)' },
+  overlay: { flex: 1, justifyContent: 'flex-end',backgroundColor: t.mode === 'dark' ? 'rgba(0, 0, 0, 0.6)' : 'rgba(107, 74, 58, 0.3)' },
   sheet: {
     maxHeight: '90%',
     backgroundColor: t.bg,
