@@ -8,7 +8,7 @@ export function StatusBadge({ label }: { label: string }) {
   const styles = useMemo(() => makeStyles(t), [t]);
 
   const key = label.toUpperCase();
-  const green = key === 'COMPLETED' || key === 'PAID';
+    const green = key === 'COMPLETED' || key === 'PAID' || key === 'ALLOCATED TO YOU';
   const red = key === 'UNPAID';
   const bg = green ? 'rgba(62, 142, 107, 0.16)' : red ? 'rgba(192, 68, 79, 0.14)' : t.accentSoft;
   const fg = green ? colors.success : red ? colors.danger : t.accent;
