@@ -44,7 +44,7 @@ const color: AppTheme = {
   card: brand.cream,
   buttonGradient: gradients.button,
   buttonText: brand.white,
-  avatarGradient: gradients.logo, // dark brown, #2E2A28 to #6B4A3A (your Figma)
+  avatarGradient: [brand.plumDeep, brand.purple],// dark brown, #2E2A28 to #6B4A3A (your Figma)
 };
 
 // Clean white look: cards and buttons are soft translucent shades, no gradients
@@ -78,7 +78,7 @@ const dark: AppTheme = {
   card: 'rgba(255, 255, 255, 0.06)',
   buttonGradient: ['#000000', '#2A2A30', '#000000'],
   buttonText: '#FFFFFF',
-  avatarGradient: ['#000000', '#2A2A30', '#000000'],
+  avatarGradient: ['#000000', '#2A2A30'],
 };
 
 export const themes: Record<ThemeMode, AppTheme> = { color, light, dark };

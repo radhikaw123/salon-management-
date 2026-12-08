@@ -75,7 +75,18 @@ export function CustomerCard({ customer, expanded, onToggle, onView }: Props) {
             <View style={styles.divider} />
             <Info label="NEXT APPOINTMENT" value={customer.nextAppointment} />
 
-            <GradientButton title="View" onPress={onView} style={styles.viewBtn} />
+                       {t.mode === 'dark' ? (
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel="View"
+                onPress={onView}
+                style={styles.viewWhite}
+              >
+                <Text style={styles.viewWhiteText}>View</Text>
+              </PressableScale>
+            ) : (
+              <GradientButton title="View" onPress={onView} style={styles.viewBtn} />
+            )}
           </View>
         )}
       </View>
@@ -115,4 +126,13 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
   label: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: t.textMuted },
   value: { fontFamily: fonts.sansBold, fontSize: 15, color: t.text, marginTop: 4 },
   viewBtn: { marginTop: 16 },
+    viewWhite: {
+    marginTop: 16,
+    height: 52,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  viewWhiteText: { fontFamily: fonts.bodySemi, fontSize: 15, color: '#000000' },
 });

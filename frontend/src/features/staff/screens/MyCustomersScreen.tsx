@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
   TextInput,
   Pressable,
+  Animated,
   ScrollView,
   StyleSheet,
   StatusBar,
@@ -78,6 +79,7 @@ export function MyCustomersScreen() {
   const [listKind, setListKind] = useState<ListKind | null>(null);
   const [showAll, setShowAll] = useState(false);
 
+  const depthProgress = useRef(new Animated.Value(0)).current;
   const selected = mockStaffCustomers.find((c) => c.id === selectedId) ?? null;
 
   const toggleExpanded = (id: string) => {
@@ -116,6 +118,10 @@ export function MyCustomersScreen() {
   return (
     <View style={styles.root}>
       <StatusBar barStyle={t.statusBar} />
+      <Animated.View style={{ flex: 1, transform: [
+        { scale: depthProgress.interpolate({ inputRange: [0, 1], outputRange: [1, 0.94] }) },
+        { translateY: depthProgress.interpolate({ inputRange: [0, 1], outputRange: [0, -14] }) },
+      ] }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -242,8 +248,9 @@ export function MyCustomersScreen() {
         )}
         </FadeInView>
       </ScrollView>
+      </Animated.View>
 
-      <CustomerDetailSheet customer={selected} onClose={() => setSelectedId(null)} />
+      <CustomerDetailSheet depthProgress={depthProgress} customer={selected} onClose={() => setSelectedId(null)} />
       <CustomerListSheet kind={listKind} onClose={() => setListKind(null)} />
     </View>
   );

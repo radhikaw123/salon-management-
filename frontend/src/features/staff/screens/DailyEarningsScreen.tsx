@@ -118,7 +118,7 @@ export function DailyEarningsScreen() {
         </FadeInView>
 
         <FadeInView delay={120} style={styles.block}>
-          <GradientCard diagonal>
+          <GradientCard diagonal contentStyle={{ padding: 16 }}>
             <Text style={styles.heroLabel}>{HERO_LABEL[period]}</Text>
             <Text style={styles.heroAmount}>{formatRupees(animatedTotal)}</Text>
 
@@ -164,7 +164,11 @@ export function DailyEarningsScreen() {
             title={TREND_TITLE[period]}
             total={trendTotal}
             servicesCount={trendList.length}
-            averageLabel={`Daily average ${formatRupees(averagePerDay(trendRange, trendTotal, now))}`}
+            averageLabel={
+  period === 'today' || period === 'week'
+    ? `Weekly average ${formatRupees(averagePerDay(trendRange, trendTotal, now) * 7)}`
+    : `Daily average ${formatRupees(averagePerDay(trendRange, trendTotal, now))}`
+}
           />
         </FadeInView>
 
@@ -204,13 +208,7 @@ export function DailyEarningsScreen() {
 const makeStyles = (t: AppTheme) => StyleSheet.create({
   root: { flex: 1, backgroundColor: t.bg },
   scroll: { paddingHorizontal: spacing.md, paddingBottom: 140 },
-  eyebrow: {
-    fontFamily: fonts.sans,
-    fontSize: 11,
-    letterSpacing: 2,
-    color: t.textMuted,
-    marginTop: spacing.md,
-  },
+  eyebrow: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: t.textMuted, marginTop: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   titleBox: { flex: 1 },
   title: { fontFamily: fonts.heading, fontSize: 38, lineHeight: 46 },
@@ -224,30 +222,26 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
     boxShadow: '0px 8px 16px rgba(43, 10, 59, 0.35)',
   },
   avatarText: { fontFamily: fonts.sansBold, fontSize: 16, color: brand.white },
-  block: { marginTop: spacing.md },
+  block: { marginTop: spacing.sm },
   heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.85)' },
-  heroAmount: { fontFamily: fonts.heading, fontSize: 54, color: brand.white, marginTop: 10 },
+ heroAmount: { fontFamily: fonts.heading, fontSize: 34, color: brand.white, marginTop: 6 },
   deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
   deltaText: { fontFamily: fonts.sans, fontSize: 13, color: 'rgba(255,255,255,0.92)' },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.35)', marginVertical: 18 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.35)', marginVertical: 12 },
   heroRow: { flexDirection: 'row' },
   heroCol: { flex: 1 },
   heroSmallLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: 'rgba(255,255,255,0.8)' },
-  heroSmallValue: { fontFamily: fonts.heading, fontSize: 26, color: brand.white, marginTop: 6 },
-  payCard: {
-    backgroundColor: t.surface,
-    borderRadius: 26,
-    padding: 20,
-    boxShadow: '0px 10px 24px rgba(104, 51, 124, 0.16)',
-  },
+  heroSmallValue: { fontFamily: fonts.heading, fontSize: 20, color: brand.white, marginTop: 4 },
+payCard: {
+  backgroundColor: t.card,
+  borderRadius: 22,
+  padding: 16,
+  boxShadow: '0px 8px 20px rgba(107, 74, 58, 0.14)',
+},
   payEyebrow: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: t.textMuted },
-  payTotal: { fontFamily: fonts.heading, fontSize: 46, color: t.text, marginTop: 10 },
+ payTotal: { fontFamily: fonts.heading, fontSize: 30, color: t.text, marginTop: 6 },
   payCaption: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted, marginTop: 2 },
-  payDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: t.divider,
-    marginVertical: 14,
-  },
+  payDivider: { height: StyleSheet.hairlineWidth, backgroundColor: t.divider, marginVertical: 10 },
   payRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
   payLabel: { fontFamily: fonts.sans, fontSize: 14, color: t.textMuted },
   payValue: { fontFamily: fonts.sans, fontSize: 14, color: t.text },

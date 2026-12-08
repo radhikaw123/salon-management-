@@ -4,7 +4,7 @@ import { brand, fonts, useTheme, type AppTheme } from '@/shared/theme';
 import { formatRupees } from '../format';
 import type { Bucket } from '../earnings';
 
-const CHART_H = 170;
+const CHART_H = 110;
 const TIP_W = 190;
 
 type Props = {
@@ -126,32 +126,32 @@ export function EarningsTrend({ buckets, highlightIndex, title, total, servicesC
 
 const makeStyles = (t: AppTheme) => StyleSheet.create({
   card: {
-    backgroundColor: t.surface,
-    borderRadius: 26,
-    padding: 20,
-    boxShadow: '0px 10px 24px rgba(104, 51, 124, 0.16)',
-  },
+  backgroundColor: t.card,
+  borderRadius: 22,
+  padding: 16,
+  boxShadow: '0px 8px 20px rgba(107, 74, 58, 0.14)',
+},
   eyebrow: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: t.textMuted },
   titleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 6 },
-  title: { fontFamily: fonts.heading, fontSize: 30, color: t.text },
-  total: { fontFamily: fonts.heading, fontSize: 26, color: t.text },
-  chart: { height: CHART_H, marginTop: 18 },
+  title: { fontFamily: fonts.heading, fontSize: 26, color: t.text },
+total: { fontFamily: fonts.heading, fontSize: 22, color: t.text },
+chart: { height: CHART_H, marginTop: 12 },
   bars: { flexDirection: 'row', height: CHART_H },
   col: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 4 },
   bar: { width: '100%', borderRadius: 14 },
-  barIdle: { backgroundColor: t.accentSoft },
-  barSelected: { backgroundColor: brand.purple },
+  barIdle: { backgroundColor: t.mode === 'dark' ? t.accentSoft : '#FFFFFF' },
+barSelected: { backgroundColor: t.mode === 'dark' ? '#FFFFFF' : brand.purple },
   labels: { flexDirection: 'row', marginTop: 8 },
   label: { flex: 1, textAlign: 'center', fontFamily: fonts.sans, fontSize: 11, color: t.textMuted },
-  labelActive: { fontFamily: fonts.sansBold, color: t.accent },
+  labelActive: { fontFamily: fonts.sansBold, color: t.text },
   footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 14,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: t.divider,
-  },
+  flexDirection: 'row',
+  justifyContent: 'space-between',
+  marginTop: 10,
+  paddingTop: 10,
+  borderTopWidth: StyleSheet.hairlineWidth,
+  borderTopColor: t.divider,
+},
   footerText: { fontFamily: fonts.sans, fontSize: 12, color: t.textMuted },
   tip: {
     position: 'absolute',

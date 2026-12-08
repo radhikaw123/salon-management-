@@ -15,6 +15,7 @@ import { LoadMoreButton } from '@/shared/components/LoadMoreButton';
 import { FilterDropdown } from './FilterDropdown';
 import { rangeFor } from '../earnings';
 import { MONTH_NAMES } from '../format';
+import { MonthYearPicker } from './MonthYearPicker';
 import {
   mockHistory,
   mockStaffCustomers,
@@ -82,9 +83,6 @@ const rose = t.mode === 'color' ? brand.rose : t.textMuted;
   const [month, setMonth] = useState('all');
   const [showAll, setShowAll] = useState(false);
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
-
-  const monthOptions = useMemo(buildMonthOptions, []);
-  const monthLabel = monthOptions.find((o) => o.key === month)?.label ?? 'Date';
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -154,17 +152,14 @@ const rose = t.mode === 'color' ? brand.rose : t.textMuted;
 
       <FadeInView delay={160}>
         <View style={styles.chipRow}>
-          <FilterDropdown
-            icon="calendar"
-            label={month === 'all' ? 'Date' : monthLabel}
-            active={month !== 'all'}
-            options={monthOptions}
-            value={month}
-            onSelect={(key) => {
-              setMonth(key);
-              setPeriod('all'); // a month and a quick period would cancel each other out
-            }}
-          />
+          <MonthYearPicker
+  label={month === 'all' ? 'Date' : `${MONTH_NAMES[Number(month.split('-')[1])]} ${month.split('-')[0]}`}
+  value={month}
+  onSelect={(key) => {
+    setMonth(key);
+    setPeriod(key === 'all' ? 'week' : 'all'); // a month and a quick period would cancel each other out
+  }}
+/>
           <FilterDropdown
             label={PERIODS.find((p) => p.key === period)!.label}
             options={PERIODS}
