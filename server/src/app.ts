@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import compression from 'compression';
 import { env } from './config/env';
 import { errorHandler } from './middlewares/error.middleware';
+import authRoutes from './routes/auth.routes';
+import employeeRoutes from './routes/employee.routes';
 
 export const createApp = (): Application => {
   const app = express();
@@ -24,7 +26,8 @@ export const createApp = (): Application => {
   app.get('/v1', (_req, res) => {
     res.json({ message: 'Salon Management API v1 running' });
   });
-
+  app.use('/v1/auth', authRoutes);
+  app.use('/v1/employees', employeeRoutes);
   // Centralized Error Handling Middleware
   app.use(errorHandler);
 

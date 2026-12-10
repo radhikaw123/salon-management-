@@ -14,9 +14,11 @@ import {
   Animated,
   Easing,
   useWindowDimensions,
+  Alert,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { login, getErrorMessage } from '@/shared/services/auth.service';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -163,39 +165,52 @@ export function LoginScreen({ navigation, route }: Props) {
     setForm((f) => ({ ...f, [key]: value }));
 
   const [openingDashboard, setOpeningDashboard] = useState(false);
-  const loginTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  
+  const isOwner = role === 'owner';
+const onSubmit = async () => {
+  if (openingDashboard) return;
+  const identifier = form.email.trim();
 
-  useEffect(() => () => {
-    if (loginTimer.current !== null) clearTimeout(loginTimer.current);
-  }, []);
-
-  const onSubmit = () => {
-    if (loginTimer.current !== null) return;
+  if (isOwner) {
     const result = loginFormSchema.safeParse(form);
     if (!result.success) {
       const fe = result.error.flatten().fieldErrors;
-      setErrors({
-        email: fe.email?.[0],
-        password: fe.password?.[0],
-      });
+      setErrors({ email: fe.email?.[0], password: fe.password?.[0] });
       return;
     }
-    setErrors({});
-    const destination = role === 'staff' ? 'StaffTabs'
-      : role === 'owner' ? 'OwnerTabs'
-      : role === 'reception' ? 'ReceptionTabs' : null;
-    if (!destination) return;
-    Keyboard.dismiss();
-    setOpeningDashboard(true);
-    // Demo only: authenticate successfully before redirecting in production.
-    loginTimer.current = setTimeout(() => {
-      loginTimer.current = null;
-      navigation.reset({ index: 0, routes: [{ name: destination }] });
-    }, 3000);
-  };
+  } else {
+    const next: Errors = {};
+    if (!identifier) next.email = 'Enter your login ID';
+    if (!form.password) next.password = 'Enter your password';
+    if (next.email || next.password) {
+      setErrors(next);
+      return;
+    }
+  }
+
+  setErrors({});
+  Keyboard.dismiss();
+  setOpeningDashboard(true);
+  try {
+    await login(
+      isOwner
+        ? { role, email: identifier.toLowerCase(), password: form.password }
+        : { role, loginId: identifier.toLowerCase(), password: form.password },
+    );
+    setOpeningDashboard(false);
+    navigation.reset({
+      index: 0,
+      routes: [{ name: role === 'owner' ? 'OwnerTabs' : role === 'reception' ? 'ReceptionTabs' : 'StaffTabs' }],
+    });
+  } catch (error) {
+    setOpeningDashboard(false);
+    Alert.alert('Login Failed', getErrorMessage(error));
+  }
+};
 
   const switchRole = (next: LoginRole) => {
-  if (loginTimer.current !== null) return; // ignore while logging in
+  if (openingDashboard) return;
+
   setRole(next);
   setForm(EMPTY);
   setErrors({});
@@ -309,12 +324,13 @@ const otherRoles = (['owner', 'reception', 'staff'] as LoginRole[]).filter((r) =
           {/* 4. fields, one after another, alternating sides */}
           <Reveal from="left" delay={600}>
             <TextField
-              label="Email"
-              placeholder="you@salonova.com"
+              label={isOwner ? 'Email' : 'Login ID'}
+placeholder={isOwner ? 'you@salonova.com' : 'your login id'}
+keyboardType={isOwner ? 'email-address' : 'default'}
               value={form.email}
               onChangeText={set('email')}
               error={errors.email}
-              keyboardType="email-address"
+              
               autoCapitalize="none"
               autoCorrect={false}
             />
