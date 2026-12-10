@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "Salonova",
@@ -6,11 +7,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#1E1E24"
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.salonhub.app"
@@ -25,10 +21,22 @@
     "plugins": [
       "expo-secure-store",
       "expo-image",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#1E1E24"
+        }
+      ]
     ],
     "extra": {
-      "apiUrl": "http://10.0.2.2:5000/v1"
+      "apiUrl": "http://10.0.2.2:5000/v1",
+      "eas": {
+        "projectId": "d8004d87-c279-4ebe-87c6-1d81717e3358"
+      }
     }
   }
 }

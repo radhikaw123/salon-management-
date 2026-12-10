@@ -14,9 +14,11 @@ import {
   Animated,
   Easing,
   useWindowDimensions,
+  Alert,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { signup } from '@/shared/services/auth.service';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '@/navigation/types';
@@ -147,14 +149,13 @@ export function SignUpScreen({ navigation }: Props) {
   }, [sweep, glow]);
 
   const [creatingAccount, setCreatingAccount] = useState(false);
-  const signupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (signupTimer.current !== null) clearTimeout(signupTimer.current);
-  }, []);
+  
 
   function openLogin(role: 'owner' | 'reception' | 'staff') {
-    if (signupTimer.current === null) navigation.navigate('Login', { role });
+  if (!creatingAccount) {
+    navigation.navigate('Login', { role });
   }
+}
 
   const nextSparkleId = useRef(0);
   const [bursts, setBursts] = useState<SparkleTap[]>([]);
@@ -168,31 +169,62 @@ export function SignUpScreen({ navigation }: Props) {
   const set = (key: keyof SignUpForm) => (value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
 
-  const onSubmit = () => {
-    const result = signUpSchema.safeParse(form);
-    if (!result.success) {
-      const fe = result.error.flatten().fieldErrors;
-      setErrors({
-        firstName: fe.firstName?.[0],
-        lastName: fe.lastName?.[0],
-        organisationName: fe.organisationName?.[0],
-        email: fe.email?.[0],
-        password: fe.password?.[0],
-        confirmPassword: fe.confirmPassword?.[0],
-      });
-      return;
-    }
-    setErrors({});
-    if (signupTimer.current !== null) return;
-    Keyboard.dismiss();
-    setCreatingAccount(true);
-    // Demo only: replace this timer with the real sign-up request.
-    signupTimer.current = setTimeout(() => {
-      signupTimer.current = null;
-      setCreatingAccount(false);
-      navigation.reset({ index: 0, routes: [{ name: 'OwnerTabs' }] });
-    }, 3000);
-  };
+  const onSubmit = async () => {
+  const result = signUpSchema.safeParse(form);
+
+  if (!result.success) {
+    const fe = result.error.flatten().fieldErrors;
+
+    setErrors({
+      firstName: fe.firstName?.[0],
+      lastName: fe.lastName?.[0],
+      organisationName: fe.organisationName?.[0],
+      email: fe.email?.[0],
+      password: fe.password?.[0],
+      confirmPassword: fe.confirmPassword?.[0],
+    });
+
+    return;
+  }
+
+  if (creatingAccount) return;
+
+  setErrors({});
+  Keyboard.dismiss();
+  setCreatingAccount(true);
+
+  try {
+    const response = await signup({
+  firstName: form.firstName.trim(),
+  lastName: form.lastName.trim(),
+  organisationName: form.organisationName.trim(),
+  email: form.email.trim().toLowerCase(),
+  password: form.password,
+  confirmPassword: form.confirmPassword,
+});
+
+    console.log('Signup successful:', response);
+
+    setCreatingAccount(false);
+
+    navigation.reset({
+      index: 0,
+      routes: [{ name: 'OwnerTabs' }],
+    });
+
+  } catch (error: any) {
+    console.log('Signup error:', error);
+
+    setCreatingAccount(false);
+
+    Alert.alert(
+      'Registration Failed',
+      error.response?.data?.message ||
+      error.message ||
+      'Unable to create account. Please try again.'
+    );
+  }
+};
 
   return (
     <KeyboardAvoidingView

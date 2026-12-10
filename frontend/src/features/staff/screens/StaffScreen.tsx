@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,8 @@ import {
   Linking,
   Alert,
 } from 'react-native';
+import { listEmployees, createEmployee, updateEmployee, type Employee } from '../../../shared/services/employee.service';
+import { getErrorMessage } from '../../../shared/services/auth.service';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, Feather } from '@expo/vector-icons';
 import { colors, gradients, fonts, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
@@ -40,13 +42,41 @@ const SHIFT_OPTIONS = [
   '10:00 AM - 6:00 PM',
   '12:00 PM - 8:00 PM',
 ];
-
+const toMember = (e: Employee): StaffMember => {
+  const parts = e.name.trim().split(' ');
+  const initials = parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
+  return {
+    id: e.id,
+    name: e.name,
+    initials,
+    role: e.role === 'RECEPTION' ? (e.specialization ? `Reception (${e.specialization})` : 'Reception') : 'Staff',
+    specialization: e.role === 'RECEPTION' ? e.specialization : undefined,
+    bookingsThisMonth: 0,
+    loginId: e.loginId,
+    phone: e.phone,
+    email: e.email,
+    password: '', // passwords are stored hashed and never sent back
+    isActive: e.isActive,
+  };
+};
 export const StaffScreen = ({ navigation }: any) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [activeSegment, setActiveSegment] = useState<'team' | 'credentials' | 'schedule'>('team');
   const [expandedStaffId, setExpandedStaffId] = useState<string | null>('st_1');
-  const [staffList, setStaffList] = useState<StaffMember[]>(mockStaffDirectory);
+  const [staffList, setStaffList] = useState<StaffMember[]>([]);
+  const [loadingTeam, setLoadingTeam] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+  let alive = true;
+  listEmployees()
+    .then((list) => alive && setStaffList(list.map(toMember)))
+    .catch((e) => Alert.alert('Could not load team', getErrorMessage(e)))
+    .finally(() => alive && setLoadingTeam(false));
+  return () => { alive = false; };
+}, []);
+
   const [credFilter, setCredFilter] = useState<'all' | 'reception' | 'staff' | 'active'>('all');
 
   // Edit Staff Credentials State
@@ -133,7 +163,7 @@ export const StaffScreen = ({ navigation }: any) => {
         : RECEPTION_SPECIALIZATIONS[0]);
     setEditSpecialization(spec);
     setEditLoginId(member.loginId || '');
-    setEditPassword(member.password || 'Sal@2026');
+    setEditPassword('');
     setEditShowPassword(false);
     setEditIsActive(member.isActive !== false);
   };
@@ -147,44 +177,39 @@ export const StaffScreen = ({ navigation }: any) => {
     setEditPassword(`Sal@${rand}`);
   };
 
-  const handleSaveEditCredentials = () => {
-    if (!editingMember) return;
-    if (!editName.trim()) {
-      Alert.alert('Required', 'Staff member name cannot be empty.');
-      return;
-    }
-
-    const parts = editName.trim().split(' ');
-    const initials =
-      parts.length > 1
-        ? (parts[0][0] + parts[1][0]).toUpperCase()
-        : parts[0].slice(0, 2).toUpperCase();
-
-    const finalRole =
-      editRole === 'Reception' ? `Reception (${editSpecialization})` : 'Staff';
-
-    const updatedList = staffList.map((m) => {
-      if (m.id === editingMember.id) {
-        return {
-          ...m,
-          name: editName.trim(),
-          initials,
-          role: finalRole,
-          specialization: editRole === 'Reception' ? editSpecialization : undefined,
-          phone: editPhone.trim(),
-          email: editEmail.trim(),
-          loginId: editLoginId.trim() || m.loginId,
-          password: editPassword.trim() || m.password,
-          isActive: editIsActive,
-        };
-      }
-      return m;
+  const handleSaveEditCredentials = async () => {
+  if (!editingMember || saving) return;
+  if (!editName.trim()) return Alert.alert('Required', 'Staff member name cannot be empty.');
+  if (editPassword && editPassword.length < 8) {
+    return Alert.alert('Password too short', 'Use at least 8 characters, or leave it blank to keep the current one.');
+  }
+  setSaving(true);
+  try {
+    const updated = await updateEmployee(editingMember.id, {
+      name: editName.trim(),
+      role: editRole === 'Reception' ? 'RECEPTION' : 'STAFF',
+      specialization: editRole === 'Reception' ? editSpecialization : '',
+      phone: editPhone.trim(),
+      email: editEmail.trim(),
+      loginId: editLoginId.trim(),
+      isActive: editIsActive,
+      ...(editPassword ? { password: editPassword } : {}),
     });
-
-    setStaffList(updatedList);
+    const member = toMember(updated);
+    setStaffList((prev) => prev.map((m) => (m.id === member.id ? { ...member, bookingsThisMonth: m.bookingsThisMonth } : m)));
     setEditingMember(null);
-    Alert.alert('Credentials Updated', `${editName}'s access credentials have been saved.`);
-  };
+    if (editPassword) {
+      // show the new password once so it can be shared
+      setCreatedCredentials({ name: member.name, loginId: member.loginId || '', password: editPassword, phone: editPhone.trim(), role: member.role });
+    } else {
+      Alert.alert('Credentials Updated', `${member.name}'s access has been saved.`);
+    }
+  } catch (e) {
+    Alert.alert('Could not save', getErrorMessage(e));
+  } finally {
+    setSaving(false);
+  }
+};
 
   const filteredCredStaff = useMemo(() => {
     return staffList.filter((m) => {
@@ -199,58 +224,40 @@ export const StaffScreen = ({ navigation }: any) => {
     setExpandedStaffId(expandedStaffId === id ? null : id);
   };
 
-  const handleAddStaffMember = () => {
-    if (!nameInput.trim()) {
-      Alert.alert('Required', 'Please enter staff member name.');
-      return;
-    }
+  const handleAddStaffMember = async () => {
+  if (saving) return;
+  if (!nameInput.trim()) return Alert.alert('Required', 'Please enter staff member name.');
+  if (!phoneInput.trim() || !emailInput.trim()) return Alert.alert('Required', 'Phone and email are required.');
+  if (!effectiveLoginId) return Alert.alert('Required', 'Login ID is empty.');
+  const finalPassword = passwordInput.trim();
+  if (finalPassword.length < 8) return Alert.alert('Password too short', 'Use at least 8 characters.');
 
-    const parts = nameInput.trim().split(' ');
-    const initials = parts.length > 1
-      ? (parts[0][0] + parts[1][0]).toUpperCase()
-      : parts[0].slice(0, 2).toUpperCase();
-
-    const finalLoginId = effectiveLoginId || `${parts[0].toLowerCase()}_staff`;
-    const finalPassword = passwordInput.trim() || 'Sal@2026';
-
-    const finalRole = roleInput === 'Reception'
-      ? `Reception (${receptionSpecialization})`
-      : 'Staff';
-
-    const newMember: StaffMember = {
-      id: `st_${Date.now()}`,
+  const pct = parseFloat(commissionInput.replace('%', ''));
+  setSaving(true);
+  try {
+    const created = await createEmployee({
       name: nameInput.trim(),
-      role: finalRole,
+      role: roleInput === 'Reception' ? 'RECEPTION' : 'STAFF',
       specialization: roleInput === 'Reception' ? receptionSpecialization : undefined,
-      bookingsThisMonth: 0,
-      initials,
-      loginId: finalLoginId,
       phone: phoneInput.trim(),
       email: emailInput.trim(),
+      loginId: effectiveLoginId,
       password: finalPassword,
-    };
-
-    setStaffList([newMember, ...staffList]);
-    setIsAddModalOpen(false);
-
-    // Open Credentials Created Modal
-    setCreatedCredentials({
-      name: newMember.name,
-      loginId: finalLoginId,
-      password: finalPassword,
-      phone: phoneInput.trim(),
-      role: finalRole,
+      workingShift: shiftInput,
+      commissionPct: Number.isFinite(pct) ? pct : 20,
     });
-
-    // Reset inputs
-    setNameInput('');
-    setPhoneInput('');
-    setEmailInput('');
-    setCustomLoginId('');
-    setPasswordInput('Sal@2026');
-    setRoleInput('Reception');
-    setReceptionSpecialization(RECEPTION_SPECIALIZATIONS[0]);
-  };
+    const member = toMember(created);
+    setStaffList((prev) => [member, ...prev]);
+    setIsAddModalOpen(false);
+    setCreatedCredentials({ name: member.name, loginId: member.loginId || '', password: finalPassword, phone: phoneInput.trim(), role: member.role });
+    setNameInput(''); setPhoneInput(''); setEmailInput(''); setCustomLoginId('');
+    setPasswordInput('Sal@2026'); setRoleInput('Reception'); setReceptionSpecialization(RECEPTION_SPECIALIZATIONS[0]);
+  } catch (e) {
+    Alert.alert('Could not add team member', getErrorMessage(e));
+  } finally {
+    setSaving(false);
+  }
+};
 
   return (
     <View style={styles.screen}>
@@ -564,7 +571,7 @@ export const StaffScreen = ({ navigation }: any) => {
                       <View style={styles.credBarItem}>
                         <Feather name="lock" size={11} color={theme.textMuted} />
                         <Text style={styles.credBarPassword}>
-                          {member.password ? '••••••••' : 'No password'}
+                          {'••••••••'}
                         </Text>
                       </View>
                     </View>
@@ -816,7 +823,7 @@ export const StaffScreen = ({ navigation }: any) => {
                 <View style={styles.pwInputRow}>
                   <TextInput
                     style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
-                    placeholder="Set temporary password"
+                    placeholder="Leave blank to keep the current password"
                     placeholderTextColor={theme.textMuted}
                     secureTextEntry={!showPassword}
                     value={passwordInput}
