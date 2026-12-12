@@ -9,10 +9,12 @@ type Props = {
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
   compact?: boolean;
+  invertInDark?: boolean;
 };
 
-export function GradientButton({ title, onPress, style ,compact = false }: Props) {
+export function GradientButton({ title, onPress, style ,compact = false, invertInDark = false }: Props) {
   const t = useTheme();
+  const white = invertInDark && t.mode === 'dark';
   return (
     <PressableScale
       accessibilityRole="button"
@@ -21,12 +23,12 @@ export function GradientButton({ title, onPress, style ,compact = false }: Props
       style={[styles.wrap, style]}
     >
       <LinearGradient
-        colors={t.buttonGradient}
+        colors={white ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={styles.gradient}
       >
-        <Text style={styles.text}>{title}</Text>
+        <Text style={[styles.text, { color: white ? '#000000' : t.buttonText }]}>{title}</Text>
       </LinearGradient>
     </PressableScale>
   );

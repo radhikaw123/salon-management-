@@ -43,6 +43,7 @@ const TREND_TITLE: Record<Period, string> = {
 
 function PaymentRow({ label, value, bold = false }: { label: string; value: string; bold?: boolean }) {
   const t = useTheme();
+ 
   const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <View style={styles.payRow}>
@@ -54,6 +55,7 @@ function PaymentRow({ label, value, bold = false }: { label: string; value: stri
 
 export function DailyEarningsScreen() {
   const t = useTheme();
+   const light = t.mode === 'light';
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
   const now = useMemo(() => new Date(), []);
@@ -118,7 +120,7 @@ export function DailyEarningsScreen() {
         </FadeInView>
 
         <FadeInView delay={120} style={styles.block}>
-          <GradientCard diagonal contentStyle={{ padding: 16 }}>
+          <GradientCard diagonal tone={light ? 'cream' : 'gradient'} contentStyle={{ padding: 16 }}>
             <Text style={styles.heroLabel}>{HERO_LABEL[period]}</Text>
             <Text style={styles.heroAmount}>{formatRupees(animatedTotal)}</Text>
 
@@ -128,7 +130,7 @@ export function DailyEarningsScreen() {
                   <Feather
                     name={vsAverage >= 0 ? 'trending-up' : 'trending-down'}
                     size={14}
-                    color={brand.white}
+                    color={light ? t.text : brand.white}
                   />
                   <Text style={styles.deltaText}>
                     {Math.abs(vsAverage)}% {vsAverage >= 0 ? 'above' : 'below'} your daily average
@@ -223,15 +225,15 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
   },
   avatarText: { fontFamily: fonts.sansBold, fontSize: 16, color: brand.white },
   block: { marginTop: spacing.sm },
-  heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.85)' },
- heroAmount: { fontFamily: fonts.heading, fontSize: 34, color: brand.white, marginTop: 6 },
+  heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: t.mode === 'light' ? t.textMuted : 'rgba(255,255,255,0.85)' },
+heroAmount: { fontFamily: fonts.heading, fontSize: 34, color: t.mode === 'light' ? t.text : brand.white, marginTop: 6 },
   deltaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
-  deltaText: { fontFamily: fonts.sans, fontSize: 13, color: 'rgba(255,255,255,0.92)' },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(255,255,255,0.35)', marginVertical: 12 },
+  deltaText: { fontFamily: fonts.sans, fontSize: 13, color: t.mode === 'light' ? t.text : 'rgba(255,255,255,0.92)' },
+divider: { height: StyleSheet.hairlineWidth, backgroundColor: t.mode === 'light' ? t.divider : 'rgba(255,255,255,0.35)', marginVertical: 12 },
   heroRow: { flexDirection: 'row' },
   heroCol: { flex: 1 },
-  heroSmallLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: 'rgba(255,255,255,0.8)' },
-  heroSmallValue: { fontFamily: fonts.heading, fontSize: 20, color: brand.white, marginTop: 4 },
+  heroSmallLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: t.mode === 'light' ? t.textMuted : 'rgba(255,255,255,0.8)' },
+heroSmallValue: { fontFamily: fonts.heading, fontSize: 20, color: t.mode === 'light' ? t.text : brand.white, marginTop: 4 },
 payCard: {
   backgroundColor: t.card,
   borderRadius: 22,

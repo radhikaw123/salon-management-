@@ -20,7 +20,7 @@ export function MonthYearPicker({ label, value, onSelect }: Props) {
   const [open, setOpen] = useState(false);
   const [selYear, selMonth] = value === 'all' ? [-1, -1] : value.split('-').map(Number);
   const [year, setYear] = useState(now.getFullYear());
-  const grad = t.mode === 'dark' ? t.buttonGradient : (['#C27D88', '#6b4a3a', '#B56B78'] as const);
+  const grad = t.mode === 'color' ? (['#C27D88', '#6b4a3a', '#B56B78'] as const) : t.buttonGradient;
 
   const show = () => {
     setYear(selYear > 0 ? selYear : now.getFullYear());
@@ -104,7 +104,7 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
   cell: { width: '33.33%', padding: 4 },
   pill: { height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pillIdle: { backgroundColor: t.card },
-  monthText: { fontFamily: fonts.sansMedium, fontSize: 14, color: t.mode === 'dark' ? t.text : '#BA6B78' },
+  monthText: { fontFamily: fonts.sansMedium, fontSize: 14, color: t.mode === 'color' ? '#BA6B78' : t.text },
   monthTextOn: { color: t.buttonText },
   allBtn: { alignSelf: 'center', marginTop: 12 },
   allText: { fontFamily: fonts.sansBold, fontSize: 13, color: t.accent, textDecorationLine: 'underline' },

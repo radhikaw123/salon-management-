@@ -133,8 +133,8 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
   day: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   dayInRange: { backgroundColor: t.accentSoft },
   dayToday: { borderWidth: 1, borderColor: t.accent },
-  daySelected: { backgroundColor: brand.purple, borderWidth: 0 },
+  daySelected: { backgroundColor: t.mode === 'dark' ? '#FFFFFF' : t.mode === 'light' ? '#000000' : brand.purple, borderWidth: 0 },
   dayText: { fontFamily: fonts.sansMedium, fontSize: 14, color: t.text },
   dayTextDisabled: { color: t.divider },
-  dayTextSelected: { color: brand.white },
+  dayTextSelected: { color: t.mode === 'dark' ? '#000000' : brand.white },
 });

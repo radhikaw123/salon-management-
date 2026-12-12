@@ -18,7 +18,7 @@ export function GradientCard({ children, style, contentStyle, diagonal = false, 
   if (tone === 'cream') {
     return (
       <View style={[styles.shadow, styles.creamShadow, style]}>
-        <View style={[styles.card, styles.cream, contentStyle]}>
+        <View style={[styles.card, styles.cream,{ backgroundColor: t.card }, contentStyle]}>
           <View pointerEvents="none" style={[styles.ringBig, styles.creamRingBig]} />
           <View pointerEvents="none" style={[styles.ringSmall, styles.creamRingSmall]} />
           {children}

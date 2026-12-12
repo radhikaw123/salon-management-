@@ -7,10 +7,13 @@ import type { StaffTabParamList } from '@/navigation/types';
 import { brand, gradients, fonts, useTheme } from '@/shared/theme';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { staffSummary } from '../mock';
+import { useSessionStore } from '@/shared/store/sessionStore';
 
 // Round initials badge at the top right of the pages. Opens the Profile page.
-export function StaffAvatar({ initials = staffSummary.initials }: { initials?: string }) {
+export function StaffAvatar({ initials = '' }: { initials?: string }) {
   const t = useTheme();
+  const dark = t.mode === 'dark';
+  const profile = useSessionStore((s) => s.profile);
   const navigation = useNavigation<BottomTabNavigationProp<StaffTabParamList>>();
   return (
     <PressableScale
@@ -18,14 +21,16 @@ export function StaffAvatar({ initials = staffSummary.initials }: { initials?: s
       accessibilityLabel="Open profile"
       onPress={() => navigation.navigate('Profile')}
     >
-            <LinearGradient
-        colors={t.buttonGradient}
-        start={{ x: 0, y: 0.5 }}
-        end={{ x: 1, y: 0.5 }}
-        style={styles.avatar}
-      >
-        <Text style={styles.text}>{initials}</Text>
-      </LinearGradient>
+           <LinearGradient
+  colors={dark ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient}
+  start={{ x: 0, y: 0.5 }}
+  end={{ x: 1, y: 0.5 }}
+  style={styles.avatar}
+>
+  <Text style={[styles.text, { color: dark ? '#000000' : t.buttonText }]}>
+    {profile?.initials ?? initials}
+  </Text>
+</LinearGradient>
     </PressableScale>
   );
 } 
