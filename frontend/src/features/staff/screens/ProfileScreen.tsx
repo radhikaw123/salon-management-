@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -32,7 +32,9 @@ import { GradientText } from '@/shared/components/GradientText';
 import { WorkspaceHeader } from '@/shared/components/WorkspaceHeader';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { FadeInView } from '@/shared/components/FadeInView';
-import { staffSummary } from '../mock';
+import { useSessionStore } from '@/shared/store/sessionStore';
+import { fetchProfile } from '@/shared/services/profile.service';
+import { clearSession } from '@/shared/services/auth.service';
 
 const OPTIONS: { mode: ThemeMode; label: string; hint: string }[] = [
   { mode: 'color', label: 'Color theme', hint: 'Purple and rose, the Salonova look' },
@@ -47,41 +49,30 @@ export function ProfileScreen() {
   const route = useRoute<any>();
   const canGoBack = navigation.canGoBack();
 
-  const isOwnerDefault = route.params?.caption?.includes('OWNER') || (route.params?.name ?? '').includes('Isabella');
+  
 
-  // Profile Details State
-  const [profileName, setProfileName] = useState<string>(
-    route.params?.name ?? (isOwnerDefault ? 'Isabella Rossi' : staffSummary.staffName)
-  );
-  const [profileEmail, setProfileEmail] = useState<string>(
-    route.params?.email ?? (isOwnerDefault ? 'isabella.rossi@salonova.com' : 'maya.ellis@salonova.com')
-  );
-  const [profileOrg, setProfileOrg] = useState<string>(
-    route.params?.organisation ?? 'Salonova Luxury Studio'
-  );
-
-  const subtitle = route.params?.subtitle ?? (isOwnerDefault ? 'Salon Owner & Director · ID OWN-0001' : `Employee ID ${staffSummary.employeeId}`);
-  const caption = route.params?.caption ?? (isOwnerDefault ? 'OWNER WORKSPACE' : 'STAFF WORKSPACE');
-    // role comes from the page caption: OWNER WORKSPACE, RECEPTION DESK, STAFF WORKSPACE
-  const role = caption.includes('OWNER') ? 'owner' : caption.includes('RECEPTION') ? 'reception' : 'staff';
-
-  // Dynamic Initials Monogram
-  const computedInitials = useMemo(() => {
-    const parts = profileName.trim().split(' ').filter(Boolean);
-    if (parts.length > 1) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return profileName.slice(0, 2).toUpperCase() || (isOwnerDefault ? 'IR' : 'ME');
-  }, [profileName, isOwnerDefault]);
 
   // Theme Dropdown Toggle State
   const [isThemeExpanded, setIsThemeExpanded] = useState(true);
 
-  // Edit Profile Modal State
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editName, setEditName] = useState(profileName);
-  const [editEmail, setEditEmail] = useState(profileEmail);
-  const [editOrg, setEditOrg] = useState(profileOrg);
+ const profile = useSessionStore((s) => s.profile);
+useEffect(() => {
+  fetchProfile().catch(() => {}); // keep showing what we have if offline
+}, []);
+
+const captionParam: string = route.params?.caption ?? '';
+const fallbackRole = captionParam.includes('OWNER') ? 'owner' : captionParam.includes('RECEPTION') ? 'reception' : 'staff';
+const role = profile?.role ?? fallbackRole;
+const caption = role === 'owner' ? 'OWNER WORKSPACE' : role === 'reception' ? 'RECEPTION DESK' : 'STAFF WORKSPACE';
+const profileName = profile?.name ?? '';
+const username = role === 'owner' ? profile?.email ?? '' : profile?.loginId ?? '';
+const usernameLabel = role === 'owner' ? 'EMAIL' : 'LOGIN ID';
+const profileOrg = profile?.organisation ?? '';
+const computedInitials = profile?.initials ?? '';
+const subtitle =
+  role === 'owner'
+    ? 'Salon Owner'
+    : `${role === 'reception' ? 'Reception' : 'Staff'}${profile?.specialization ? ` · ${profile.specialization}` : ''}`;
 
   // Update Password Modal State
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
@@ -105,28 +96,9 @@ export function ProfileScreen() {
     return found ? found.label : 'Color theme';
   }, [mode]);
 
-  const handleOpenEdit = () => {
-    setEditName(profileName);
-    setEditEmail(profileEmail);
-    setEditOrg(profileOrg);
-    setIsEditModalOpen(true);
-  };
+  
 
-  const handleSaveEdit = () => {
-    if (!editName.trim()) {
-      Alert.alert('Required', 'Please enter your name.');
-      return;
-    }
-    if (!editEmail.trim() || !editEmail.includes('@')) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address.');
-      return;
-    }
-    setProfileName(editName.trim());
-    setProfileEmail(editEmail.trim());
-    setProfileOrg(editOrg.trim() || 'Salonova Luxury Studio');
-    setIsEditModalOpen(false);
-    Alert.alert('Profile Updated', 'Your profile details have been saved successfully.');
-  };
+ 
 
   const handleSavePassword = () => {
     if (!currentPw) {
@@ -153,7 +125,7 @@ export function ProfileScreen() {
       await useAuthStore.getState().logout?.();
     } catch (e) {
       console.warn('Auth store logout error:', e);
-    }
+    }await clearSession();
 
     // Traverse to the top-most (Root) navigator
     let rootNav: any = navigation;
@@ -203,12 +175,12 @@ export function ProfileScreen() {
             <View style={styles.profileInfo}>
               <Text style={styles.eyebrow}>YOUR PROFILE</Text>
               <GradientText colors={t.headingGradient} style={styles.title}>
-                {profileName}
+               {profileName || 'Loading…'}
               </GradientText>
               <Text style={styles.subtitle}>{subtitle}</Text>
             </View>
             <LinearGradient
-              colors={t.mode === 'dark' ? t.buttonGradient : LOGOUT_GRADIENT}
+              colors={t.mode === 'color' ? LOGOUT_GRADIENT : t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient}
               locations={[0.2, 1]}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
@@ -219,64 +191,34 @@ export function ProfileScreen() {
           </View>
         </FadeInView>
 
-        {/* Section Header with Edit Profile Button */}
-        <FadeInView delay={50} style={styles.block}>
-          <View style={styles.sectionHeaderRow}>
-            <Text style={styles.eyebrow}>ACCOUNT DETAILS</Text>
-            <TouchableOpacity
-              onPress={handleOpenEdit}
-              activeOpacity={0.8}
-              style={styles.editBtn}
-            >
-              <Feather name="edit-2" size={12} color={t.accent} />
-              <Text style={styles.editBtnText}>Edit Profile</Text>
-            </TouchableOpacity>
-          </View>
+        
 
           {/* Card 1: NAME */}
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handleOpenEdit}
-            style={styles.cardItem}
-          >
-            <View style={styles.cardIconCircle}>
-              <Feather name="user" size={18} color={t.accent} />
-            </View>
-            <View style={styles.cardTextCol}>
-              <Text style={styles.cardLabel}>NAME</Text>
-              <Text style={styles.cardValue}>{profileName}</Text>
-            </View>
-          </TouchableOpacity>
+          <View style={styles.cardItem}>
+  <View style={styles.cardIconCircle}><Feather name="user" size={18} color={t.accent} /></View>
+  <View style={styles.cardTextCol}>
+    <Text style={styles.cardLabel}>NAME</Text>
+    <Text style={styles.cardValue}>{profileName}</Text>
+  </View>
+</View>
 
           {/* Card 2: USERNAME / EMAIL */}
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handleOpenEdit}
-            style={styles.cardItem}
-          >
-            <View style={styles.cardIconCircle}>
-              <Feather name="at-sign" size={18} color={t.accent} />
-            </View>
-            <View style={styles.cardTextCol}>
-              <Text style={styles.cardLabel}>USERNAME</Text>
-              <Text style={styles.cardValue}>{profileEmail}</Text>
-            </View>
-          </TouchableOpacity>
+          <View style={styles.cardItem}>
+  <View style={styles.cardIconCircle}><Feather name="at-sign" size={18} color={t.accent} /></View>
+  <View style={styles.cardTextCol}>
+    <Text style={styles.cardLabel}>{usernameLabel}</Text>
+    <Text style={styles.cardValue}>{username}</Text>
+  </View>
+</View>
 
           {/* Card 3: ORGANISATION */}
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={handleOpenEdit}
-            style={styles.cardItem}
-          >
-            <View style={styles.cardIconCircle}>
-              <Feather name="briefcase" size={18} color={t.accent} />
-            </View>
-            <View style={styles.cardTextCol}>
-              <Text style={styles.cardLabel}>ORGANISATION</Text>
-              <Text style={styles.cardValue}>{profileOrg}</Text>
-            </View>
-          </TouchableOpacity>
+          <View style={styles.cardItem}>
+  <View style={styles.cardIconCircle}><Feather name="briefcase" size={18} color={t.accent} /></View>
+  <View style={styles.cardTextCol}>
+    <Text style={styles.cardLabel}>ORGANISATION</Text>
+    <Text style={styles.cardValue}>{profileOrg}</Text>
+  </View>
+</View>
 
           {/* Card 4: PASSWORD */}
           <TouchableOpacity
@@ -367,80 +309,10 @@ export function ProfileScreen() {
               <Text style={styles.logoutBtnText}>Logout</Text>
             </LinearGradient>
           </TouchableOpacity>
-        </FadeInView>
+        
       </ScrollView>
 
-      {/* ============================================================ */}
-      {/* MODAL 1: EDIT PROFILE DETAILS                                */}
-      {/* ============================================================ */}
-      <Modal visible={isEditModalOpen} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeaderRow}>
-              <View>
-                <Text style={styles.modalEyebrow}>UPDATE DETAILS</Text>
-                <Text style={styles.modalTitle}>Edit Profile</Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setIsEditModalOpen(false)}
-                style={styles.modalCloseBtn}
-              >
-                <Ionicons name="close" size={20} color={t.text} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
-              {/* Full Name */}
-              <Text style={styles.inputLabel}>FULL NAME</Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="e.g. Isabella Rossi"
-                placeholderTextColor={t.textMuted}
-                value={editName}
-                onChangeText={setEditName}
-              />
-
-              {/* Email / Username */}
-              <Text style={styles.inputLabel}>EMAIL / USERNAME</Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="e.g. isabella.rossi@salonova.com"
-                placeholderTextColor={t.textMuted}
-                value={editEmail}
-                onChangeText={setEditEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-
-              {/* Organisation */}
-              <Text style={styles.inputLabel}>ORGANISATION</Text>
-              <TextInput
-                style={styles.modalInput}
-                placeholder="e.g. Salonova Luxury Studio"
-                placeholderTextColor={t.textMuted}
-                value={editOrg}
-                onChangeText={setEditOrg}
-              />
-            </ScrollView>
-
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                style={styles.btnSecondary}
-                onPress={() => setIsEditModalOpen(false)}
-              >
-                <Text style={styles.btnSecondaryText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.btnPrimary}
-                onPress={handleSaveEdit}
-              >
-                <Text style={styles.btnPrimaryText}>Save Changes</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
-
+     
       {/* ============================================================ */}
       {/* MODAL 2: UPDATE PASSWORD                                     */}
       {/* ============================================================ */}
@@ -752,9 +624,7 @@ const makeStyles = (t: AppTheme) =>
     logoutBtnText: {
       fontFamily: fonts.sansBold,
       fontSize: 15,
-      color:t.buttonText,
-      letterSpacing: 0.3,
-    },
+      color: t.mode === 'dark' ? '#000000' : t.buttonText },
     /* Modal styles */
     modalBackdrop: {
       flex: 1,

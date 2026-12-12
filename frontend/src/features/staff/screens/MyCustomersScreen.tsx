@@ -50,6 +50,7 @@ type StatProps = { label: string; value: string; caption: string; onPress: () =>
 
 function StatCard({ label, value, caption, onPress }: StatProps) {
   const t = useTheme();
+  
   const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <PressableScale
@@ -67,6 +68,7 @@ function StatCard({ label, value, caption, onPress }: StatProps) {
 
 export function MyCustomersScreen() {
   const t = useTheme();
+  const light = t.mode === 'light';
   const rose = t.mode === 'color' ? brand.rose : t.textMuted;
   const styles = useMemo(() => makeStyles(t), [t]);
   const insets = useSafeAreaInsets();
@@ -152,7 +154,7 @@ export function MyCustomersScreen() {
         {tab === 'assigned' ? (
           <>
             <FadeInView delay={120}>
-              <GradientCard style={styles.heroCard} tone="gradient">
+              <GradientCard style={styles.heroCard} tone={light ? 'cream' : 'gradient'}>
                 <Text style={styles.heroLabel}>TODAY’S CUSTOMERS</Text>
                 <Text style={styles.heroValue}>{staffSummary.todaysCustomers}</Text>
                 <Text style={styles.heroCaption}>Only your allocated clients</Text>
@@ -282,9 +284,9 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
   avatarText: { fontFamily: fonts.sansBold, fontSize: 16, color: brand.white },
   block: { marginTop: spacing.sm },
   heroCard: { marginTop: spacing.sm },
-heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.85)' },
-heroValue: { fontFamily: fonts.heading, fontSize: 34, color: brand.white, marginTop: 2 },
-heroCaption: { fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,255,255,0.9)', marginTop: 2 },
+heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: t.mode === 'light' ? t.textMuted : 'rgba(255,255,255,0.85)' },
+heroValue: { fontFamily: fonts.heading, fontSize: 34, color: t.mode === 'light' ? t.text : brand.white, marginTop: 2 },
+heroCaption: { fontFamily: fonts.sans, fontSize: 12, color: t.mode === 'light' ? t.textMuted : 'rgba(255,255,255,0.9)', marginTop: 2 },
 statRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm },
 statCard: {
   flex: 1,

@@ -77,6 +77,7 @@ export function HistoryView() {
   const styles = useMemo(() => makeStyles(t), [t]);
  
 const rose = t.mode === 'color' ? brand.rose : t.textMuted;
+const light = t.mode === 'light';
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('All services');
   const [period, setPeriod] = useState<Period>('week');
@@ -119,9 +120,10 @@ const rose = t.mode === 'color' ? brand.rose : t.textMuted;
     <>
       <FadeInView delay={0}>
         <GradientCard
-          style={styles.hero}
-          contentStyle={styles.heroContent}
-        >
+  style={styles.hero}
+  contentStyle={styles.heroContent}
+  tone={light ? 'cream' : 'gradient'}
+>
           <View style={styles.heroText}>
             <Text style={styles.heroLabel}>COMPLETED BY {firstName}</Text>
             <Text style={styles.heroValue}>{staffSummary.completedServices} services</Text>
@@ -130,7 +132,9 @@ const rose = t.mode === 'color' ? brand.rose : t.textMuted;
           <View style={styles.bars}>
             {weeklyTrend.map((v, i) => (
               <TrendBar key={i} index={i} height={14 + v * 66}
-                color={i === weeklyTrend.length - 1 ? brand.white : 'rgba(255,255,255,0.4)'} />
+                color={i === weeklyTrend.length - 1
+  ? (light ? '#000000' : brand.white)
+  : (light ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.4)')} />
             ))}
           </View>
         </GradientCard>
@@ -242,9 +246,9 @@ const makeStyles = (t: AppTheme) => StyleSheet.create({
 hero: { marginTop: spacing.sm },
 heroContent: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', paddingVertical: 16 },
   heroText: { flex: 1 },
-  heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: 'rgba(255,255,255,0.85)' },
-  heroValue: { fontFamily: fonts.heading, fontSize: 30, color: brand.white, marginTop: 4 },
-heroCaption: { fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,255,255,0.9)', marginTop: 4 },
+  heroLabel: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: t.mode === 'light' ? t.textMuted : 'rgba(255,255,255,0.85)'  },
+  heroValue: { fontFamily: fonts.heading, fontSize: 30,color: t.mode === 'light' ? t.text : brand.white, marginTop: 4 },
+heroCaption: { fontFamily: fonts.sans, fontSize: 12, color: t.mode === 'light' ? t.textMuted : 'rgba(255,255,255,0.9)', marginTop: 4 },
   bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
  search: {
   flexDirection: 'row',

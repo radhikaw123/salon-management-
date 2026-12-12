@@ -20,7 +20,7 @@ export const Skeleton: React.FC<SkeletonProps> = ({
   height = 16,
   borderRadius = radius.sm,
   style,
-  color = '#E4D8EC',
+    color = '#EADBC8',
 }) => {
   const pulseAnim = useRef(new Animated.Value(0.4)).current;
 
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   heroCardSkeleton: {
-    backgroundColor: '#3D1350', // Tinted dark plum placeholder matching hero card
+    backgroundColor: '#6B4A3A', // Tinted dark plum placeholder matching hero card
     borderRadius: radius.card,
     padding: spacing.xl,
     minHeight: 140,

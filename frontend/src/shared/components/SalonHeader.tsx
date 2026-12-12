@@ -57,7 +57,7 @@ export const SalonHeader: React.FC<SalonHeaderProps> = ({
           style={styles.profileAvatarBtn}
         >
           <LinearGradient
-            colors={HEADER_GRADIENT}
+            colors={theme.buttonGradient}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.profileAvatarGradient}

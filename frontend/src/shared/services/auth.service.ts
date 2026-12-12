@@ -1,6 +1,8 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 import { api } from './api';
+import { fetchProfile } from './profile.service';
+import { useSessionStore } from '../store/sessionStore';
 
 export interface SignupData {
   firstName: string;
@@ -22,6 +24,13 @@ export interface LoginData {
 async function saveSession(body: { data: { accessToken: string; refreshToken: string } }) {
   await SecureStore.setItemAsync('accessToken', body.data.accessToken);
   await SecureStore.setItemAsync('refreshToken', body.data.refreshToken);
+  await fetchProfile().catch(() => {}); // remember who just logged in
+}
+
+export async function clearSession() {
+  await SecureStore.deleteItemAsync('accessToken');
+  await SecureStore.deleteItemAsync('refreshToken');
+  useSessionStore.getState().setProfile(null);
 }
 
 export const signup = async (data: SignupData) => {

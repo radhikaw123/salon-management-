@@ -18,25 +18,26 @@ type Props = {
 
 export function FilterChip({ label, onPress, icon, trailingIcon, active = false, align = 'center' }: Props) {
   const t = useTheme();
+  const dark = t.mode === 'dark';
   const styles = useMemo(() => makeStyles(t), [t]);
-  const color = active ? t.buttonText : t.mode === 'color' ? brand.rose : t.textMuted;
+    const color = active ? t.buttonText : t.mode === 'color' ? brand.rose : t.textMuted;
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
-      style={[
+                 style={[
         styles.chip,
         align === 'center' ? styles.center : styles.start,
-        
+        active && dark && { backgroundColor: '#FFFFFF' },
       ]}
     >
-      {active && (
+      {active && !dark && (
   <LinearGradient
-    colors={['#C27D88', '#6b4a3a', '#B56B78']}
+    colors={t.mode === 'color' ? ['#C27D88', '#6b4a3a', '#B56B78'] : t.buttonGradient}
     start={{ x: 0, y: 0.5 }}
     end={{ x: 1, y: 0.4 }}
-    style={[StyleSheet.absoluteFill, { borderRadius: 16 }]}
+    style={[StyleSheet.absoluteFill, { borderRadius: 14 }]}
   />
 )}
       {icon && <Feather name={icon} size={16} color={color} />}

@@ -205,7 +205,6 @@ export function SignUpScreen({ navigation }: Props) {
 
     console.log('Signup successful:', response);
 
-    setCreatingAccount(false);
 
     navigation.reset({
       index: 0,
@@ -225,6 +224,8 @@ export function SignUpScreen({ navigation }: Props) {
     );
   }
 };
+
+  if (creatingAccount) return <MakeupLoader inline label="Loading..." />;
 
   return (
     <KeyboardAvoidingView
@@ -432,7 +433,6 @@ export function SignUpScreen({ navigation }: Props) {
           </View>
         </View>
       </ScrollView>
-      <MakeupLoader visible={creatingAccount} label="Loading..." />
     </KeyboardAvoidingView>
   );
 }

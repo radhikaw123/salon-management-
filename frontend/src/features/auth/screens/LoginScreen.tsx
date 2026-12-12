@@ -197,7 +197,6 @@ const onSubmit = async () => {
         ? { role, email: identifier.toLowerCase(), password: form.password }
         : { role, loginId: identifier.toLowerCase(), password: form.password },
     );
-    setOpeningDashboard(false);
     navigation.reset({
       index: 0,
       routes: [{ name: role === 'owner' ? 'OwnerTabs' : role === 'reception' ? 'ReceptionTabs' : 'StaffTabs' }],
@@ -216,6 +215,8 @@ const onSubmit = async () => {
   setErrors({});
 };
 const otherRoles = (['owner', 'reception', 'staff'] as LoginRole[]).filter((r) => r !== role);
+  if (openingDashboard) return <MakeupLoader inline label="Loading..." />;
+
   return (
     <KeyboardAvoidingView
       style={styles.root}
@@ -392,7 +393,6 @@ keyboardType={isOwner ? 'email-address' : 'default'}
 </View>
         </View>
       </ScrollView>
-       <MakeupLoader visible={openingDashboard} label="Loading..." />
     </KeyboardAvoidingView>
   );
 }

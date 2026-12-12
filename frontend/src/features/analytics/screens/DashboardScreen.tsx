@@ -9,12 +9,15 @@ import {
   Modal,
   Alert,
   Linking,
+  StatusBar,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, gradients, fonts, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
-import { SalonHeader } from '../../../shared/components/SalonHeader';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { brand, colors, fonts, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
+import { OwnerWorkspaceHeader } from '../../../shared/components/OwnerWorkspaceHeader';
 import { DashboardSkeleton } from '../../../shared/components/Skeleton';
+import { GradientText } from '../../../shared/components/GradientText';
 import {
   mockBusinessPulse,
   mockLiveSchedule,
@@ -23,9 +26,56 @@ import {
   formatRupee,
 } from '../../../shared/api/mockData';
 
+type TileProps = {
+  label: string;
+  value: string;
+  caption: string;
+  icon: keyof typeof Ionicons.glyphMap;
+  filled?: boolean;
+  green?: boolean;
+  onPress?: () => void;
+};
+
+function Tile({ label, value, caption, icon, filled, green, onPress }: TileProps) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
+  const grad = !!filled && t.mode !== 'light'; // in the light theme filled tiles become white
+  const rose = t.mode === 'color' ? brand.rose : t.textMuted;
+  const brown = t.mode === 'color' ? brand.purple : t.text;
+  const inner = (
+    <>
+      <View style={styles.tileTop}>
+        <Text style={[styles.tileLabel, { color: grad ? 'rgba(255,255,255,0.85)' : rose }]}>{label}</Text>
+        <View style={[styles.tileBadge, { backgroundColor: grad ? 'rgba(255,255,255,0.25)' : t.surface }]}>
+          <Ionicons name={icon} size={15} color={grad ? brand.white : rose} />
+        </View>
+      </View>
+      <View>
+        <Text style={[styles.tileValue, { color: grad ? brand.white : brown }]}>{value}</Text>
+        <Text style={[styles.tileCaption, { color: grad ? 'rgba(255,255,255,0.85)' : green ? colors.success : rose }]}>
+          {caption}
+        </Text>
+      </View>
+    </>
+  );
+  const Wrap: any = onPress ? TouchableOpacity : View;
+  return (
+    <Wrap style={styles.tileWrap} {...(onPress ? { activeOpacity: 0.8, onPress } : {})}>
+      {grad ? (
+        <LinearGradient colors={t.buttonGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
+          {inner}
+        </LinearGradient>
+      ) : (
+        <View style={[styles.tile, { backgroundColor: t.card }]}>{inner}</View>
+      )}
+    </Wrap>
+  );
+}
+
 export const DashboardScreen = ({ navigation }: any) => {
   const currentTheme = useTheme();
   const styles = useMemo(() => makeStyles(currentTheme), [currentTheme]);
+  const insets = useSafeAreaInsets();
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isClientsModalOpen, setIsClientsModalOpen] = useState(false);
@@ -94,20 +144,23 @@ export const DashboardScreen = ({ navigation }: any) => {
 
   return (
     <View style={[styles.screen, { backgroundColor: currentTheme.bg }]}>
-      <SalonHeader
-        profileInitials="IR"
-        onProfilePress={() =>
-          navigation?.navigate('Profile', {
-            name: 'Isabella Rossi',
-            subtitle: 'Salon Owner & Director · ID OWN-0001',
-            caption: 'OWNER WORKSPACE',
-            initials: 'IR',
-          })
-        }
-      />
+      <StatusBar barStyle={currentTheme.statusBar} />
 
+      <OwnerWorkspaceHeader
+        topInset={insets.top}
+        eyebrow="THURSDAY, 14 NOVEMBER"
+        title="Good morning"
+        subtitle="Salon overview"
+        onProfilePress={() => navigation?.navigate('Profile', {
+          name: 'Isabella Rossi',
+          subtitle: 'Salon Owner & Director · ID OWN-0001',
+          caption: 'OWNER WORKSPACE',
+          initials: 'IR',
+        })}
+      />
       <ScrollView
         showsVerticalScrollIndicator={false}
+        style={{ flex: 1 }}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
           <RefreshControl
@@ -118,162 +171,99 @@ export const DashboardScreen = ({ navigation }: any) => {
           />
         }
       >
-        {isLoading ? (
-          <DashboardSkeleton />
-        ) : (
-          <>
-            {/* Date & Greeting with Profile Avatar (Matches Image 1) */}
-            <View style={styles.greetingRow}>
-              <View style={styles.greetingTextBox}>
-                <Text style={[styles.dateCaption, { color: currentTheme.textMuted }]}>
-                  THURSDAY, 14 NOVEMBER
-                </Text>
-                <Text style={[styles.greetingTitle, { color: currentTheme.text }]}>
-                  Good morning,{'\n'}
-                  <Text style={{ fontStyle: 'italic', fontWeight: '400' }}>Isabella.</Text>
-                </Text>
+
+        
+
+            <View style={styles.sectionHeader}>
+              <View>
+                <Text style={styles.sectionCaption}>BUSINESS PULSE</Text>
+                <GradientText colors={currentTheme.headingGradient} style={styles.sectionTitle}>
+                  Your numbers
+                </GradientText>
               </View>
-
+              <TouchableOpacity onPress={() => navigation?.navigate('Finance')} activeOpacity={0.7}>
+                <Text style={styles.sectionLink}>View finance</Text>
+              </TouchableOpacity>
             </View>
 
-        {/* Business Pulse Header */}
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionCaption}>BUSINESS PULSE</Text>
-          <TouchableOpacity
-            onPress={() => navigation?.navigate('Finance')}
-            activeOpacity={0.7}
-          >
-            <Text style={styles.sectionLink}>View finance</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* 1. Hero Card: Gross Revenue */}
-        <LinearGradient
-          colors={gradients.hero}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.heroCard}
-        >
-          <View style={styles.heroHeaderRow}>
-            <Text style={styles.heroLabel}>GROSS REVENUE (THIS MONTH)</Text>
-            <View style={styles.badgeSuccess}>
-              <Ionicons name="arrow-up" size={12} color={colors.white} />
-              <Text style={styles.badgeSuccessText}>
-                +{mockBusinessPulse.revenueChangePct}%
-              </Text>
-            </View>
-          </View>
-          <Text style={styles.heroAmount}>
-            {formatRupee(mockBusinessPulse.revenueThisMonth)}
-          </Text>
-          <Text style={styles.heroSubtext}>+12.4% vs last month</Text>
-        </LinearGradient>
-
-        {/* 2. Owner Income Card */}
-        <View style={styles.incomeCard}>
-          <Text style={styles.statLabel}>OWNER INCOME</Text>
-          <Text style={styles.incomeAmount}>
-            {formatRupee(mockBusinessPulse.ownerIncome)}
-          </Text>
-          <Text style={styles.statSubtext}>After payroll & expenses</Text>
-        </View>
-
-        {/* 3. 2x2 Grid: Paid, Unpaid, Active Clients, Staff */}
-        <View style={styles.statsGrid}>
-          {/* Paid Tickets */}
-          <View style={styles.statTile}>
-            <View style={styles.statIconBadge}>
-              <Ionicons name="receipt-outline" size={14} color={colors.purple} />
-            </View>
-            <Text style={styles.statLabel}>PAID TICKETS</Text>
-            <Text style={styles.statNumber}>{mockBusinessPulse.paidTickets}</Text>
-            <Text style={styles.statSubtext}>
-              {formatRupee(mockBusinessPulse.paidCollected)} collected
-            </Text>
-          </View>
-
-          {/* Unpaid Tickets (Darker Accent) */}
-          <LinearGradient
-            colors={gradients.cardDark}
-            style={styles.statTileDark}
-          >
-            <View style={styles.statIconBadgeDark}>
-              <Ionicons name="alert-circle-outline" size={14} color={colors.white} />
-            </View>
-            <Text style={styles.statLabelDark}>UNPAID TICKETS</Text>
-            <Text style={styles.statNumberDark}>
-              {mockBusinessPulse.unpaidTickets}
-            </Text>
-            <Text style={styles.statSubtextDark}>
-              {formatRupee(mockBusinessPulse.unpaidOutstanding)} outstanding
-            </Text>
-          </LinearGradient>
-
-          {/* Active Clients */}
-          <TouchableOpacity
-            style={styles.statTile}
-            activeOpacity={0.7}
-            onPress={() => {
-              setVisibleClientsCount(3);
-              setIsClientsModalOpen(true);
-            }}
-          >
-            <View style={styles.statIconBadge}>
-              <Ionicons name="people-outline" size={14} color={colors.purple} />
-            </View>
-            <Text style={styles.statLabel}>ACTIVE CLIENTS</Text>
-            <Text style={styles.statNumber}>
-              {mockBusinessPulse.activeClients.toLocaleString('en-IN')}
-            </Text>
-            <Text style={styles.statSubtext}>+2.3% this month</Text>
-          </TouchableOpacity>
-
-          {/* Total Staff */}
-          <View style={styles.statTile}>
-            <View style={styles.statIconBadge}>
-              <Ionicons name="sparkles-outline" size={14} color={colors.purple} />
-            </View>
-            <Text style={styles.statLabel}>TOTAL STAFF</Text>
-            <Text style={styles.statNumber}>{mockBusinessPulse.totalStaff}</Text>
-            <Text style={styles.statSubtext}>
-              {mockBusinessPulse.staffActiveToday} active today
-            </Text>
-          </View>
-        </View>
-
-        {/* Live Schedule Header */}
-        <View style={[styles.sectionHeader, { marginTop: spacing.lg }]}>
-          <Text style={styles.sectionCaption}>LIVE SCHEDULE</Text>
-          <View style={styles.pillBadge}>
-            <Text style={styles.pillBadgeText}>3 of 18</Text>
-          </View>
-        </View>
-        <Text style={styles.scheduleSubtitle}>Coming up</Text>
-
-        {/* Live Appointments List */}
-        {mockLiveSchedule.map((item) => (
-          <View key={item.id} style={styles.appointmentRow}>
-            <View style={styles.timeBlock}>
-              <Text style={styles.timeText}>{item.time}</Text>
-            </View>
-            <View style={styles.appointmentInfo}>
-              <Text style={styles.clientName}>{item.clientName}</Text>
-              <Text style={styles.serviceText}>
-                {item.serviceName} ·{' '}
-                <Text style={{ color: colors.purple }}>{item.staffName}</Text>
-              </Text>
-            </View>
-            <TouchableOpacity style={styles.moreButton}>
-              <Ionicons
-                name="ellipsis-horizontal"
-                size={16}
-                color={colors.textMuted}
+            <View style={styles.statsGrid}>
+              <Tile
+                filled
+                icon="trending-up-outline"
+                label="REVENUE THIS MONTH"
+                value={formatRupee(mockBusinessPulse.revenueThisMonth)}
+                caption={`+${mockBusinessPulse.revenueChangePct}% from last month`}
               />
-            </TouchableOpacity>
-          </View>
-        ))}
-          </>
-        )}
+              <Tile
+                icon="card-outline"
+                label="OWNER INCOME"
+                value={formatRupee(mockBusinessPulse.ownerIncome)}
+                caption="After payroll & expenses"
+              />
+              <Tile
+                green
+                icon="checkmark-circle-outline"
+                label="PAID TICKETS"
+                value={String(mockBusinessPulse.paidTickets)}
+                caption={`${formatRupee(mockBusinessPulse.paidCollected)} collected`}
+              />
+              <Tile
+                filled
+                icon="time-outline"
+                label="UNPAID TICKETS"
+                value={String(mockBusinessPulse.unpaidTickets)}
+                caption={`${formatRupee(mockBusinessPulse.unpaidOutstanding)} outstanding`}
+              />
+              <Tile
+                icon="people-outline"
+                label="ACTIVE CLIENTS"
+                value={mockBusinessPulse.activeClients.toLocaleString('en-IN')}
+                caption="+2.3% this month"
+                onPress={() => {
+                  setVisibleClientsCount(3);
+                  setIsClientsModalOpen(true);
+                }}
+              />
+              <Tile
+                icon="person-outline"
+                label="TOTAL STAFF"
+                value={String(mockBusinessPulse.totalStaff)}
+                caption={`${mockBusinessPulse.staffActiveToday} active today`}
+              />
+            </View>
+
+            <View style={[styles.sectionHeader, { marginTop: spacing.md }]}>
+              <View>
+                <Text style={styles.sectionCaption}>LIVE SCHEDULE</Text>
+                <GradientText colors={currentTheme.headingGradient} style={styles.sectionTitle}>
+                  Coming up
+                </GradientText>
+              </View>
+              <View style={styles.pillBadge}>
+                <Text style={styles.pillBadgeText}>3 of 18</Text>
+              </View>
+            </View>
+
+            {mockLiveSchedule.map((item) => (
+              <View key={item.id} style={styles.appointmentRow}>
+                <Text style={styles.timeText}>{item.time}</Text>
+                <View style={styles.timeDivider} />
+                <View style={styles.appointmentInfo}>
+                  <Text style={styles.clientName}>{item.clientName}</Text>
+                  <Text style={styles.serviceText}>
+                    {item.serviceName} · {item.staffName}
+                  </Text>
+                </View>
+                <TouchableOpacity style={styles.moreButton}>
+                  <Ionicons
+                    name="ellipsis-horizontal"
+                    size={16}
+                    color={currentTheme.mode === 'color' ? brand.rose : currentTheme.textMuted}
+                  />
+                </TouchableOpacity>
+              </View>
+            ))}
+         
 
         <View style={{ height: 100 }} />
       </ScrollView>
@@ -309,10 +299,7 @@ export const DashboardScreen = ({ navigation }: any) => {
                 </View>
               </View>
 
-              {/* Top Right: WhatsApp Reminder + Close */}
               <View style={styles.modalHeaderRight}>
-               
-
                 <TouchableOpacity
                   style={styles.modalCloseBtn}
                   onPress={() => setIsClientsModalOpen(false)}
@@ -372,9 +359,7 @@ export const DashboardScreen = ({ navigation }: any) => {
                       </View>
                     </View>
 
-                    <Text style={styles.customerServiceText}>
-                      {client.lastService}
-                    </Text>
+                    <Text style={styles.customerServiceText}>{client.lastService}</Text>
 
                     <View style={styles.customerMetaRow}>
                       <Ionicons name="time-outline" size={12} color={colors.textMuted} />
@@ -458,220 +443,60 @@ const makeStyles = (theme: AppTheme) =>
       paddingHorizontal: spacing.lg,
       paddingBottom: spacing.xxl,
     },
-    greetingSection: {
+
+    /* Header */
+
+
+    /* Greeting and section titles */
+    greetingRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
       marginTop: spacing.xs,
       marginBottom: spacing.md,
     },
-    dateCaption: {
-      ...typography.captionTracked,
-      color: theme.textMuted,
-      marginBottom: spacing.xs,
-    },
-    greetingTitle: {
-      ...typography.serifH1,
-      color: theme.text,
-      fontSize: 28,
-      lineHeight: 34,
-    },
-    sectionHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: spacing.sm,
-    },
-    sectionCaption: {
-      ...typography.captionTracked,
-      color: theme.textMuted,
-    },
-    sectionLink: {
-      fontSize: 12,
-      fontWeight: '600',
-      color: theme.accent,
-    },
-    heroCard: {
-      borderRadius: radius.card,
-      padding: spacing.lg,
-      marginBottom: spacing.md,
-    },
-    heroHeaderRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: spacing.sm,
-    },
-    heroLabel: {
-      fontSize: 11,
-      fontWeight: '700',
-      color: 'rgba(255,255,255,0.7)',
-      letterSpacing: 1.5,
-    },
-    badgeSuccess: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: 'rgba(255,255,255,0.2)',
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: radius.pill,
-    },
-    badgeSuccessText: {
-      fontSize: 11,
-      fontWeight: '700',
-      color: colors.white,
-      marginLeft: 2,
-    },
-    heroAmount: {
-      fontSize: 32,
-      fontWeight: '700',
-      color: colors.white,
-      marginBottom: 4,
-    },
-    heroSubtext: {
-      fontSize: 12,
-      color: 'rgba(255,255,255,0.7)',
-    },
-    incomeCard: {
-      backgroundColor: theme.surface,
-      borderRadius: radius.card,
-      padding: spacing.lg,
-      marginBottom: spacing.md,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    statLabel: {
-      fontSize: 10,
-      fontWeight: '700',
-      color: theme.textMuted,
-      letterSpacing: 1.5,
-      marginBottom: 4,
-    },
-    incomeAmount: {
-      fontSize: 24,
-      fontWeight: '700',
-      color: theme.text,
-      marginBottom: 2,
-    },
-    statSubtext: {
-      fontSize: 11,
-      color: theme.textMuted,
-    },
+    greetingTextBox: { flex: 1, paddingRight: 8 },
+    dateCaption: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: theme.text, marginBottom: 6 },
+    greetingTitle: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 46, color: theme.mode === 'color' ? brand.rose : theme.text },
+    greetingName: { fontStyle: 'italic' },
+    sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: spacing.sm },
+    sectionCaption: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: theme.text },
+    sectionTitle: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, color: theme.mode === 'color' ? brand.rose : theme.text },
+    sectionLink: { fontFamily: fonts.sansMedium, fontSize: 12, color: theme.mode === 'color' ? brand.rose : theme.textMuted },
+
+    /* Tiles */
     statsGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
     },
-    statTile: {
-      width: '48%',
-      backgroundColor: theme.surface,
-      borderRadius: radius.card,
-      padding: spacing.md,
-      marginBottom: spacing.md,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    statTileDark: {
-      width: '48%',
-      borderRadius: radius.card,
-      padding: spacing.md,
-      marginBottom: spacing.md,
-    },
-    statIconBadge: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      backgroundColor: theme.accentSoft,
-      justifyContent: 'center',
-      alignItems: 'center',
-      alignSelf: 'flex-end',
-      marginBottom: -16,
-    },
-    statIconBadgeDark: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      backgroundColor: 'rgba(255,255,255,0.2)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      alignSelf: 'flex-end',
-      marginBottom: -16,
-    },
-    statNumber: {
-      fontSize: 22,
-      fontWeight: '700',
-      color: theme.text,
-      marginBottom: 2,
-    },
-    statLabelDark: {
-      fontSize: 10,
-      fontWeight: '700',
-      color: 'rgba(255,255,255,0.7)',
-      letterSpacing: 1.5,
-      marginBottom: 4,
-    },
-    statNumberDark: {
-      fontSize: 22,
-      fontWeight: '700',
-      color: colors.white,
-      marginBottom: 2,
-    },
-    statSubtextDark: {
-      fontSize: 11,
-      color: 'rgba(255,255,255,0.7)',
-    },
-    scheduleSubtitle: {
-      ...typography.serifH2,
-      color: theme.text,
-      fontSize: 20,
-      marginBottom: spacing.md,
-    },
-    pillBadge: {
-      backgroundColor: colors.purple,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 2,
-      borderRadius: radius.pill,
-    },
-    pillBadgeText: {
-      fontSize: 10,
-      fontWeight: '700',
-      color: colors.white,
-    },
+    tileWrap: { width: '48%', marginBottom: 12, borderRadius: 24, boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.2)' },
+    tile: { height: 150, borderRadius: 24, padding: 14, justifyContent: 'space-between' },
+    tileTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+    tileLabel: { flex: 1, fontFamily: fonts.sans, fontSize: 9.5, letterSpacing: 1.5 },
+    tileBadge: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+    tileValue: { fontFamily: fonts.headingBold, fontSize: 28 },
+    tileCaption: { fontFamily: fonts.sans, fontSize: 11, marginTop: 2 },
+
+    /* Live schedule */
+    pillBadge: { backgroundColor: theme.mode === 'color' ? brand.purple : theme.accent, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
+    pillBadgeText: { fontFamily: fonts.sansBold, fontSize: 10, color: theme.mode === 'dark' ? '#000000' : '#FFFFFF' },
     appointmentRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.surface,
-      padding: spacing.md,
-      borderRadius: radius.card,
-      marginBottom: spacing.sm,
-      borderWidth: 1,
-      borderColor: theme.divider,
+      backgroundColor: theme.card,
+      padding: 16,
+      borderRadius: 22,
+      marginBottom: 12,
+      boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.18)',
     },
-    timeBlock: {
-      backgroundColor: theme.accentSoft,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      borderRadius: radius.pill,
-      marginRight: spacing.md,
-    },
-    timeText: {
-      fontSize: 11,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    appointmentInfo: {
-      flex: 1,
-    },
-    clientName: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-      marginBottom: 2,
-    },
-    serviceText: {
-      fontSize: 12,
-      color: theme.textMuted,
-    },
-    moreButton: {
-      padding: spacing.xs,
-    },
+    timeText: { fontFamily: fonts.headingBold, fontSize: 15, color: theme.mode === 'color' ? brand.purple : theme.text },
+    timeDivider: { width: 2, height: 34, borderRadius: 1, marginHorizontal: 12, backgroundColor: theme.mode === 'color' ? brand.rose : theme.divider },
+    appointmentInfo: { flex: 1 },
+    clientName: { fontFamily: fonts.sansMedium, fontSize: 15, color: theme.text, marginBottom: 2 },
+    serviceText: { fontFamily: fonts.sans, fontSize: 12, color: theme.mode === 'color' ? brand.rose : theme.textMuted },
+    moreButton: { padding: spacing.xs },
+
     /* Active Clients Modal Styles */
     modalOverlay: {
       flex: 1,
@@ -742,26 +567,6 @@ const makeStyles = (theme: AppTheme) =>
     modalHeaderRight: {
       flexDirection: 'row',
       alignItems: 'center',
-    },
-    whatsappReminderBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: '#25D366',
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: radius.pill,
-      marginRight: 8,
-      shadowColor: '#25D366',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.25,
-      shadowRadius: 4,
-      elevation: 3,
-    },
-    whatsappReminderText: {
-      color: '#FFFFFF',
-      fontSize: 11,
-      fontWeight: '700',
-      marginLeft: 4,
     },
     modalCloseBtn: {
       width: 32,
@@ -929,58 +734,6 @@ const makeStyles = (theme: AppTheme) =>
       color: theme.textMuted,
       fontWeight: '500',
     },
-    /* Greeting Row & Profile Avatar Styles */
-    greetingRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: spacing.xs,
-      marginBottom: spacing.md,
-    },
-    greetingTextBox: {
-      flex: 1,
-    },
-    profileAvatarBtn: {
-      marginLeft: spacing.md,
-      borderRadius: 26,
-      shadowColor: '#2B0A3B',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.35,
-      shadowRadius: 16,
-      elevation: 6,
-    },
-    profileAvatarGradient: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    profileAvatarText: {
-      fontFamily: fonts.sansBold,
-      fontSize: 16,
-      color: '#FFFFFF',
-    },
-    addBtnWrap: {
-      borderRadius: radius.pill,
-      overflow: 'hidden',
-      shadowColor: '#2B0A3B',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.25,
-      shadowRadius: 8,
-      elevation: 4,
-    },
-    addBtnGradient: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: radius.pill,
-    },
-    addBtnText: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: '#FFFFFF',
-      letterSpacing: 0.2,
-    },
+
+
   });

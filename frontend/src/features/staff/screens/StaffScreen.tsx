@@ -10,13 +10,16 @@ import {
   Platform,
   Linking,
   Alert,
+  StatusBar,
 } from 'react-native';
 import { listEmployees, createEmployee, updateEmployee, type Employee } from '../../../shared/services/employee.service';
 import { getErrorMessage } from '../../../shared/services/auth.service';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, Feather } from '@expo/vector-icons';
-import { colors, gradients, fonts, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
-import { SalonHeader } from '../../../shared/components/SalonHeader';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { colors, brand, fonts, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
+import { OwnerWorkspaceHeader } from '../../../shared/components/OwnerWorkspaceHeader';
+import { GradientText } from '../../../shared/components/GradientText';
 import {
   mockStaffDirectory,
   mockMayaSchedule,
@@ -42,6 +45,7 @@ const SHIFT_OPTIONS = [
   '10:00 AM - 6:00 PM',
   '12:00 PM - 8:00 PM',
 ];
+
 const toMember = (e: Employee): StaffMember => {
   const parts = e.name.trim().split(' ');
   const initials = parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
@@ -59,9 +63,11 @@ const toMember = (e: Employee): StaffMember => {
     isActive: e.isActive,
   };
 };
+
 export const StaffScreen = ({ navigation }: any) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const insets = useSafeAreaInsets();
   const [activeSegment, setActiveSegment] = useState<'team' | 'credentials' | 'schedule'>('team');
   const [expandedStaffId, setExpandedStaffId] = useState<string | null>('st_1');
   const [staffList, setStaffList] = useState<StaffMember[]>([]);
@@ -69,13 +75,13 @@ export const StaffScreen = ({ navigation }: any) => {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-  let alive = true;
-  listEmployees()
-    .then((list) => alive && setStaffList(list.map(toMember)))
-    .catch((e) => Alert.alert('Could not load team', getErrorMessage(e)))
-    .finally(() => alive && setLoadingTeam(false));
-  return () => { alive = false; };
-}, []);
+    let alive = true;
+    listEmployees()
+      .then((list) => alive && setStaffList(list.map(toMember)))
+      .catch((e) => Alert.alert('Could not load team', getErrorMessage(e)))
+      .finally(() => alive && setLoadingTeam(false));
+    return () => { alive = false; };
+  }, []);
 
   const [credFilter, setCredFilter] = useState<'all' | 'reception' | 'staff' | 'active'>('all');
 
@@ -178,38 +184,38 @@ export const StaffScreen = ({ navigation }: any) => {
   };
 
   const handleSaveEditCredentials = async () => {
-  if (!editingMember || saving) return;
-  if (!editName.trim()) return Alert.alert('Required', 'Staff member name cannot be empty.');
-  if (editPassword && editPassword.length < 8) {
-    return Alert.alert('Password too short', 'Use at least 8 characters, or leave it blank to keep the current one.');
-  }
-  setSaving(true);
-  try {
-    const updated = await updateEmployee(editingMember.id, {
-      name: editName.trim(),
-      role: editRole === 'Reception' ? 'RECEPTION' : 'STAFF',
-      specialization: editRole === 'Reception' ? editSpecialization : '',
-      phone: editPhone.trim(),
-      email: editEmail.trim(),
-      loginId: editLoginId.trim(),
-      isActive: editIsActive,
-      ...(editPassword ? { password: editPassword } : {}),
-    });
-    const member = toMember(updated);
-    setStaffList((prev) => prev.map((m) => (m.id === member.id ? { ...member, bookingsThisMonth: m.bookingsThisMonth } : m)));
-    setEditingMember(null);
-    if (editPassword) {
-      // show the new password once so it can be shared
-      setCreatedCredentials({ name: member.name, loginId: member.loginId || '', password: editPassword, phone: editPhone.trim(), role: member.role });
-    } else {
-      Alert.alert('Credentials Updated', `${member.name}'s access has been saved.`);
+    if (!editingMember || saving) return;
+    if (!editName.trim()) return Alert.alert('Required', 'Staff member name cannot be empty.');
+    if (editPassword && editPassword.length < 8) {
+      return Alert.alert('Password too short', 'Use at least 8 characters, or leave it blank to keep the current one.');
     }
-  } catch (e) {
-    Alert.alert('Could not save', getErrorMessage(e));
-  } finally {
-    setSaving(false);
-  }
-};
+    setSaving(true);
+    try {
+      const updated = await updateEmployee(editingMember.id, {
+        name: editName.trim(),
+        role: editRole === 'Reception' ? 'RECEPTION' : 'STAFF',
+        specialization: editRole === 'Reception' ? editSpecialization : '',
+        phone: editPhone.trim(),
+        email: editEmail.trim(),
+        loginId: editLoginId.trim(),
+        isActive: editIsActive,
+        ...(editPassword ? { password: editPassword } : {}),
+      });
+      const member = toMember(updated);
+      setStaffList((prev) => prev.map((m) => (m.id === member.id ? { ...member, bookingsThisMonth: m.bookingsThisMonth } : m)));
+      setEditingMember(null);
+      if (editPassword) {
+        // show the new password once so it can be shared
+        setCreatedCredentials({ name: member.name, loginId: member.loginId || '', password: editPassword, phone: editPhone.trim(), role: member.role });
+      } else {
+        Alert.alert('Credentials Updated', `${member.name}'s access has been saved.`);
+      }
+    } catch (e) {
+      Alert.alert('Could not save', getErrorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const filteredCredStaff = useMemo(() => {
     return staffList.filter((m) => {
@@ -225,149 +231,95 @@ export const StaffScreen = ({ navigation }: any) => {
   };
 
   const handleAddStaffMember = async () => {
-  if (saving) return;
-  if (!nameInput.trim()) return Alert.alert('Required', 'Please enter staff member name.');
-  if (!phoneInput.trim() || !emailInput.trim()) return Alert.alert('Required', 'Phone and email are required.');
-  if (!effectiveLoginId) return Alert.alert('Required', 'Login ID is empty.');
-  const finalPassword = passwordInput.trim();
-  if (finalPassword.length < 8) return Alert.alert('Password too short', 'Use at least 8 characters.');
+    if (saving) return;
+    if (!nameInput.trim()) return Alert.alert('Required', 'Please enter staff member name.');
+    if (!phoneInput.trim() || !emailInput.trim()) return Alert.alert('Required', 'Phone and email are required.');
+    if (!effectiveLoginId) return Alert.alert('Required', 'Login ID is empty.');
+    const finalPassword = passwordInput.trim();
+    if (finalPassword.length < 8) return Alert.alert('Password too short', 'Use at least 8 characters.');
 
-  const pct = parseFloat(commissionInput.replace('%', ''));
-  setSaving(true);
-  try {
-    const created = await createEmployee({
-      name: nameInput.trim(),
-      role: roleInput === 'Reception' ? 'RECEPTION' : 'STAFF',
-      specialization: roleInput === 'Reception' ? receptionSpecialization : undefined,
-      phone: phoneInput.trim(),
-      email: emailInput.trim(),
-      loginId: effectiveLoginId,
-      password: finalPassword,
-      workingShift: shiftInput,
-      commissionPct: Number.isFinite(pct) ? pct : 20,
-    });
-    const member = toMember(created);
-    setStaffList((prev) => [member, ...prev]);
-    setIsAddModalOpen(false);
-    setCreatedCredentials({ name: member.name, loginId: member.loginId || '', password: finalPassword, phone: phoneInput.trim(), role: member.role });
-    setNameInput(''); setPhoneInput(''); setEmailInput(''); setCustomLoginId('');
-    setPasswordInput('Sal@2026'); setRoleInput('Reception'); setReceptionSpecialization(RECEPTION_SPECIALIZATIONS[0]);
-  } catch (e) {
-    Alert.alert('Could not add team member', getErrorMessage(e));
-  } finally {
-    setSaving(false);
-  }
-};
+    const pct = parseFloat(commissionInput.replace('%', ''));
+    setSaving(true);
+    try {
+      const created = await createEmployee({
+        name: nameInput.trim(),
+        role: roleInput === 'Reception' ? 'RECEPTION' : 'STAFF',
+        specialization: roleInput === 'Reception' ? receptionSpecialization : undefined,
+        phone: phoneInput.trim(),
+        email: emailInput.trim(),
+        loginId: effectiveLoginId,
+        password: finalPassword,
+        workingShift: shiftInput,
+        commissionPct: Number.isFinite(pct) ? pct : 20,
+      });
+      const member = toMember(created);
+      setStaffList((prev) => [member, ...prev]);
+      setIsAddModalOpen(false);
+      setCreatedCredentials({ name: member.name, loginId: member.loginId || '', password: finalPassword, phone: phoneInput.trim(), role: member.role });
+      setNameInput(''); setPhoneInput(''); setEmailInput(''); setCustomLoginId('');
+      setPasswordInput('Sal@2026'); setRoleInput('Reception'); setReceptionSpecialization(RECEPTION_SPECIALIZATIONS[0]);
+    } catch (e) {
+      Alert.alert('Could not add team member', getErrorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <View style={styles.screen}>
-      <SalonHeader
-        profileInitials="IR"
-        onProfilePress={() =>
-          navigation?.navigate('Profile', {
-            name: 'Isabella Rossi',
-            subtitle: 'Salon Owner & Director · ID OWN-0001',
-            caption: 'OWNER WORKSPACE',
-            initials: 'IR',
-          })
-        }
+      <StatusBar barStyle={theme.statusBar} />
+      <OwnerWorkspaceHeader
+        topInset={insets.top}
+        eyebrow="PEOPLE & PERFORMANCE"
+        title="Your dream team."
+        subtitle="Team, access and weekly schedules"
+        onProfilePress={() => navigation?.navigate('Profile', {
+          name: 'Isabella Rossi',
+          subtitle: 'Salon Owner & Director · ID OWN-0001',
+          caption: 'OWNER WORKSPACE',
+          initials: 'IR',
+        })}
       />
-
       <ScrollView
         showsVerticalScrollIndicator={false}
+        style={{ flex: 1 }}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Title & Profile Avatar */}
-        <View style={styles.headerSectionRow}>
-          <View style={styles.headerTextBox}>
-            <Text style={styles.caption}>PEOPLE & PERFORMANCE</Text>
-            <Text style={styles.title}>
-              Your <Text style={{ fontStyle: 'italic', fontWeight: '400' }}>dream team.</Text>
-            </Text>
-          </View>
 
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Add team member"
-            activeOpacity={0.8}
-            onPress={() => setIsAddModalOpen(true)}
-            style={styles.addBtnWrap}
-          >
-            <LinearGradient
-              colors={['#BA5C63', '#7A3273', '#3E104B', '#22062C']}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={styles.addBtnGradient}
-            >
-              <Ionicons name="add" size={16} color="#FFFFFF" style={{ marginRight: 2 }} />
-              <Text style={styles.addBtnText}>Add</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
 
         {/* Segmented Control */}
-        <View style={styles.segmentedContainer}>
+        <LinearGradient colors={theme.buttonGradient} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.segmentedContainer}>
           <TouchableOpacity
-            style={[
-              styles.segmentTab,
-              activeSegment === 'team' && styles.segmentTabActive,
-            ]}
+            style={[styles.segmentTab, activeSegment === 'team' && styles.segmentTabActive]}
             onPress={() => setActiveSegment('team')}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.segmentText,
-                activeSegment === 'team' && styles.segmentTextActive,
-              ]}
-            >
-              Team
-            </Text>
+            <Text style={[styles.segmentText, activeSegment === 'team' && styles.segmentTextActive]}>Team</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.segmentTab,
-              activeSegment === 'credentials' && styles.segmentTabActive,
-            ]}
+            style={[styles.segmentTab, activeSegment === 'credentials' && styles.segmentTabActive]}
             onPress={() => setActiveSegment('credentials')}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.segmentText,
-                activeSegment === 'credentials' && styles.segmentTextActive,
-              ]}
-            >
-              Credentials
-            </Text>
+            <Text style={[styles.segmentText, activeSegment === 'credentials' && styles.segmentTextActive]}>Credentials</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[
-              styles.segmentTab,
-              activeSegment === 'schedule' && styles.segmentTabActive,
-            ]}
+            style={[styles.segmentTab, activeSegment === 'schedule' && styles.segmentTabActive]}
             onPress={() => setActiveSegment('schedule')}
             activeOpacity={0.8}
           >
-            <Text
-              style={[
-                styles.segmentText,
-                activeSegment === 'schedule' && styles.segmentTextActive,
-              ]}
-            >
-              Schedule
-            </Text>
+            <Text style={[styles.segmentText, activeSegment === 'schedule' && styles.segmentTextActive]}>Schedule</Text>
           </TouchableOpacity>
-        </View>
+        </LinearGradient>
 
         {/* 1. Team View */}
         {activeSegment === 'team' && (
           <View>
             {/* Utilization Hero Card */}
             <LinearGradient
-              colors={gradients.hero}
+              colors={theme.mode === 'light' ? [theme.card, theme.card] : theme.buttonGradient}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.utilizationCard}
@@ -388,16 +340,18 @@ export const StaffScreen = ({ navigation }: any) => {
 
             {/* Team Directory Header */}
             <View style={styles.directoryHeaderRow}>
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.subCaption}>TEAM DIRECTORY</Text>
-                <Text style={styles.subTitle}>{staffList.length} salon professionals</Text>
+                <GradientText colors={theme.headingGradient} style={styles.subTitle}>
+                  Employees
+                </GradientText>
               </View>
-              <TouchableOpacity onPress={() => setIsAddModalOpen(true)}>
+              <TouchableOpacity onPress={() => setIsAddModalOpen(true)} hitSlop={10}>
                 <Text style={styles.manageRolesLink}>+ Add member</Text>
               </TouchableOpacity>
             </View>
 
-            {/* Staff List with Navigation to New Bookings Page */}
+            {/* Staff list: name and bookings only */}
             {staffList.map((member) => (
               <TouchableOpacity
                 key={member.id}
@@ -413,44 +367,20 @@ export const StaffScreen = ({ navigation }: any) => {
                   })
                 }
               >
-                <View style={styles.staffAvatar}>
-                  <Text style={styles.staffInitials}>{member.initials}</Text>
+                <LinearGradient
+                  colors={theme.buttonGradient}
+                  start={{ x: 0.5, y: 0 }}
+                  end={{ x: 0.5, y: 1 }}
+                  style={styles.rowStripe}
+                />
+                <Text style={styles.staffName} numberOfLines={1}>
+                  {member.name}
+                </Text>
+                <View style={styles.bookingsBox}>
+                  <Text style={styles.bookingsCount}>{member.bookingsThisMonth}</Text>
+                  <Text style={styles.bookingsLabel}>bookings</Text>
                 </View>
-                <View style={styles.staffInfo}>
-                  <Text style={styles.staffName}>{member.name}</Text>
-                  <View style={styles.staffMetaRow}>
-                    <Text style={styles.staffRole}>{member.role}</Text>
-                    {member.loginId && (
-                      <TouchableOpacity
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          setCreatedCredentials({
-                            name: member.name,
-                            loginId: member.loginId || '',
-                            password: member.password || 'Sal@2026',
-                            phone: member.phone || '',
-                            role: member.role,
-                          });
-                        }}
-                        style={styles.loginIdBadge}
-                      >
-                        <Feather name="key" size={9} color={theme.accent} />
-                        <Text style={styles.loginIdText}>{member.loginId}</Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-                <View style={styles.bookingsPill}>
-                  <Text style={styles.bookingsCount}>
-                    {member.bookingsThisMonth} bookings
-                  </Text>
-                  <Ionicons
-                    name="chevron-forward"
-                    size={14}
-                    color={theme.textMuted}
-                    style={{ marginLeft: 4 }}
-                  />
-                </View>
+                <Ionicons name="chevron-forward" size={18} color={theme.text} />
               </TouchableOpacity>
             ))}
           </View>
@@ -467,7 +397,6 @@ export const StaffScreen = ({ navigation }: any) => {
                 <Text style={styles.subCaption}>EMPLOYEE ACCESS</Text>
                 <Text style={styles.subTitle}>Credentials & Logins</Text>
               </View>
-              
             </View>
 
             {/* Filter Pills */}
@@ -489,18 +418,10 @@ export const StaffScreen = ({ navigation }: any) => {
               ].map((f) => (
                 <TouchableOpacity
                   key={f.id}
-                  style={[
-                    styles.credFilterPill,
-                    credFilter === f.id && styles.credFilterPillActive,
-                  ]}
+                  style={[styles.credFilterPill, credFilter === f.id && styles.credFilterPillActive]}
                   onPress={() => setCredFilter(f.id as any)}
                 >
-                  <Text
-                    style={[
-                      styles.credFilterPillText,
-                      credFilter === f.id && styles.credFilterPillTextActive,
-                    ]}
-                  >
+                  <Text style={[styles.credFilterPillText, credFilter === f.id && styles.credFilterPillTextActive]}>
                     {f.label}
                   </Text>
                 </TouchableOpacity>
@@ -518,6 +439,7 @@ export const StaffScreen = ({ navigation }: any) => {
                   activeOpacity={0.75}
                   onPress={() => handleOpenEditModal(member)}
                 >
+                  <View style={styles.rowAccent} />
                   {/* Avatar & Status Dot */}
                   <View style={styles.credMemberAvatarWrapper}>
                     <View
@@ -529,10 +451,7 @@ export const StaffScreen = ({ navigation }: any) => {
                       <Text style={styles.staffInitials}>{member.initials}</Text>
                     </View>
                     <View
-                      style={[
-                        styles.statusDot,
-                        { backgroundColor: isActive ? '#3E8E6B' : '#A098A8' },
-                      ]}
+                      style={[styles.statusDot, { backgroundColor: isActive ? '#3E8E6B' : '#A098A8' }]}
                     />
                   </View>
 
@@ -541,17 +460,9 @@ export const StaffScreen = ({ navigation }: any) => {
                     <View style={styles.credMemberNameRow}>
                       <Text style={styles.credMemberName}>{member.name}</Text>
                       <View
-                        style={[
-                          styles.statusBadge,
-                          { backgroundColor: isActive ? '#3E8E6B18' : '#A098A820' },
-                        ]}
+                        style={[styles.statusBadge, { backgroundColor: isActive ? '#3E8E6B18' : '#A098A820' }]}
                       >
-                        <Text
-                          style={[
-                            styles.statusBadgeText,
-                            { color: isActive ? '#3E8E6B' : '#A098A8' },
-                          ]}
-                        >
+                        <Text style={[styles.statusBadgeText, { color: isActive ? '#3E8E6B' : '#A098A8' }]}>
                           {isActive ? 'Active' : 'Disabled'}
                         </Text>
                       </View>
@@ -570,9 +481,7 @@ export const StaffScreen = ({ navigation }: any) => {
                       <View style={styles.credBarDivider} />
                       <View style={styles.credBarItem}>
                         <Feather name="lock" size={11} color={theme.textMuted} />
-                        <Text style={styles.credBarPassword}>
-                          {'••••••••'}
-                        </Text>
+                        <Text style={styles.credBarPassword}>{'••••••••'}</Text>
                       </View>
                     </View>
                   </View>
@@ -619,16 +528,10 @@ export const StaffScreen = ({ navigation }: any) => {
                       activeOpacity={0.8}
                     >
                       <View style={styles.staffSmallAvatar}>
-                        <Text style={styles.staffSmallInitials}>
-                          {member.initials}
-                        </Text>
+                        <Text style={styles.staffSmallInitials}>{member.initials}</Text>
                       </View>
                       <Text style={styles.expandableName}>{member.name}</Text>
-                      <Ionicons
-                        name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                        size={18}
-                        color={theme.accent}
-                      />
+                      <Ionicons name={isExpanded ? 'chevron-up' : 'chevron-down'} size={18} color={theme.accent} />
                     </TouchableOpacity>
 
                     {isExpanded && (
@@ -637,9 +540,7 @@ export const StaffScreen = ({ navigation }: any) => {
                           <View key={shift.day} style={styles.shiftRow}>
                             <Text style={styles.shiftDay}>{shift.day}</Text>
                             <Text style={styles.shiftHours}>{shift.hours}</Text>
-                            <Text style={styles.shiftClients}>
-                              {shift.clients} clients
-                            </Text>
+                            <Text style={styles.shiftClients}>{shift.clients} clients</Text>
                           </View>
                         ))}
                       </View>
@@ -666,10 +567,7 @@ export const StaffScreen = ({ navigation }: any) => {
                 <Text style={styles.modalEyebrow}>PEOPLE & ONBOARDING</Text>
                 <Text style={styles.modalTitle}>Add team member</Text>
               </View>
-              <TouchableOpacity
-                style={styles.modalCloseCircle}
-                onPress={() => setIsAddModalOpen(false)}
-              >
+              <TouchableOpacity style={styles.modalCloseCircle} onPress={() => setIsAddModalOpen(false)}>
                 <Ionicons name="close" size={18} color={theme.text} />
               </TouchableOpacity>
             </View>
@@ -693,10 +591,7 @@ export const StaffScreen = ({ navigation }: any) => {
                   return (
                     <TouchableOpacity
                       key={role}
-                      style={[
-                        styles.roleSegmentBtn,
-                        isSelected && styles.roleSegmentBtnActive,
-                      ]}
+                      style={[styles.roleSegmentBtn, isSelected && styles.roleSegmentBtnActive]}
                       onPress={() => setRoleInput(role)}
                       activeOpacity={0.8}
                     >
@@ -706,14 +601,7 @@ export const StaffScreen = ({ navigation }: any) => {
                         color={isSelected ? colors.white : theme.accent}
                         style={{ marginRight: 6 }}
                       />
-                      <Text
-                        style={[
-                          styles.roleSegmentText,
-                          isSelected && styles.roleSegmentTextActive,
-                        ]}
-                      >
-                        {role}
-                      </Text>
+                      <Text style={[styles.roleSegmentText, isSelected && styles.roleSegmentTextActive]}>{role}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -726,26 +614,14 @@ export const StaffScreen = ({ navigation }: any) => {
                     <Text style={styles.inputLabel}>RECEPTION SPECIALIZATION</Text>
                     <Text style={styles.optionalBadge}>select desk / duty</Text>
                   </View>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.roleChoiceScroll}
-                  >
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.roleChoiceScroll}>
                     {RECEPTION_SPECIALIZATIONS.map((spec) => (
                       <TouchableOpacity
                         key={spec}
-                        style={[
-                          styles.choicePill,
-                          receptionSpecialization === spec && styles.choicePillActive,
-                        ]}
+                        style={[styles.choicePill, receptionSpecialization === spec && styles.choicePillActive]}
                         onPress={() => setReceptionSpecialization(spec)}
                       >
-                        <Text
-                          style={[
-                            styles.choicePillText,
-                            receptionSpecialization === spec && styles.choicePillTextActive,
-                          ]}
-                        >
+                        <Text style={[styles.choicePillText, receptionSpecialization === spec && styles.choicePillTextActive]}>
                           {spec}
                         </Text>
                       </TouchableOpacity>
@@ -829,10 +705,7 @@ export const StaffScreen = ({ navigation }: any) => {
                     value={passwordInput}
                     onChangeText={setPasswordInput}
                   />
-                  <TouchableOpacity
-                    onPress={() => setShowPassword(!showPassword)}
-                    style={styles.pwEyeBtn}
-                  >
+                  <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.pwEyeBtn}>
                     <Feather name={showPassword ? 'eye-off' : 'eye'} size={17} color={theme.textMuted} />
                   </TouchableOpacity>
                 </View>
@@ -844,20 +717,10 @@ export const StaffScreen = ({ navigation }: any) => {
                 {SHIFT_OPTIONS.map((shift) => (
                   <TouchableOpacity
                     key={shift}
-                    style={[
-                      styles.chip,
-                      shiftInput === shift && styles.chipActive,
-                    ]}
+                    style={[styles.chip, shiftInput === shift && styles.chipActive]}
                     onPress={() => setShiftInput(shift)}
                   >
-                    <Text
-                      style={[
-                        styles.chipText,
-                        shiftInput === shift && styles.chipTextActive,
-                      ]}
-                    >
-                      {shift}
-                    </Text>
+                    <Text style={[styles.chipText, shiftInput === shift && styles.chipTextActive]}>{shift}</Text>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -874,19 +737,11 @@ export const StaffScreen = ({ navigation }: any) => {
 
               {/* Modal Action Buttons */}
               <View style={styles.modalButtonRow}>
-                <TouchableOpacity
-                  style={styles.btnSecondary}
-                  onPress={() => setIsAddModalOpen(false)}
-                  activeOpacity={0.8}
-                >
+                <TouchableOpacity style={styles.btnSecondary} onPress={() => setIsAddModalOpen(false)} activeOpacity={0.8}>
                   <Text style={styles.btnSecondaryText}>Cancel</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.btnPrimary}
-                  onPress={handleAddStaffMember}
-                  activeOpacity={0.8}
-                >
+                <TouchableOpacity style={styles.btnPrimary} onPress={handleAddStaffMember} activeOpacity={0.8}>
                   <Text style={styles.btnPrimaryText}>Add staff member</Text>
                 </TouchableOpacity>
               </View>
@@ -907,10 +762,7 @@ export const StaffScreen = ({ navigation }: any) => {
                 <Text style={styles.modalEyebrow}>SECURITY & ACCESS</Text>
                 <Text style={styles.modalTitle}>Edit Credentials</Text>
               </View>
-              <TouchableOpacity
-                style={styles.modalCloseCircle}
-                onPress={() => setEditingMember(null)}
-              >
+              <TouchableOpacity style={styles.modalCloseCircle} onPress={() => setEditingMember(null)}>
                 <Ionicons name="close" size={18} color={theme.text} />
               </TouchableOpacity>
             </View>
@@ -934,10 +786,7 @@ export const StaffScreen = ({ navigation }: any) => {
                   return (
                     <TouchableOpacity
                       key={role}
-                      style={[
-                        styles.roleSegmentBtn,
-                        isSelected && styles.roleSegmentBtnActive,
-                      ]}
+                      style={[styles.roleSegmentBtn, isSelected && styles.roleSegmentBtnActive]}
                       onPress={() => setEditRole(role)}
                       activeOpacity={0.8}
                     >
@@ -947,14 +796,7 @@ export const StaffScreen = ({ navigation }: any) => {
                         color={isSelected ? colors.white : theme.accent}
                         style={{ marginRight: 6 }}
                       />
-                      <Text
-                        style={[
-                          styles.roleSegmentText,
-                          isSelected && styles.roleSegmentTextActive,
-                        ]}
-                      >
-                        {role}
-                      </Text>
+                      <Text style={[styles.roleSegmentText, isSelected && styles.roleSegmentTextActive]}>{role}</Text>
                     </TouchableOpacity>
                   );
                 })}
@@ -967,26 +809,14 @@ export const StaffScreen = ({ navigation }: any) => {
                     <Text style={styles.inputLabel}>RECEPTION SPECIALIZATION</Text>
                     <Text style={styles.optionalBadge}>select desk / duty</Text>
                   </View>
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.roleChoiceScroll}
-                  >
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.roleChoiceScroll}>
                     {RECEPTION_SPECIALIZATIONS.map((spec) => (
                       <TouchableOpacity
                         key={spec}
-                        style={[
-                          styles.choicePill,
-                          editSpecialization === spec && styles.choicePillActive,
-                        ]}
+                        style={[styles.choicePill, editSpecialization === spec && styles.choicePillActive]}
                         onPress={() => setEditSpecialization(spec)}
                       >
-                        <Text
-                          style={[
-                            styles.choicePillText,
-                            editSpecialization === spec && styles.choicePillTextActive,
-                          ]}
-                        >
+                        <Text style={[styles.choicePillText, editSpecialization === spec && styles.choicePillTextActive]}>
                           {spec}
                         </Text>
                       </TouchableOpacity>
@@ -1049,10 +879,7 @@ export const StaffScreen = ({ navigation }: any) => {
                   value={editPassword}
                   onChangeText={setEditPassword}
                 />
-                <TouchableOpacity
-                  onPress={() => setEditShowPassword(!editShowPassword)}
-                  style={styles.pwEyeBtn}
-                >
+                <TouchableOpacity onPress={() => setEditShowPassword(!editShowPassword)} style={styles.pwEyeBtn}>
                   <Feather name={editShowPassword ? 'eye-off' : 'eye'} size={17} color={theme.textMuted} />
                 </TouchableOpacity>
               </View>
@@ -1076,19 +903,11 @@ export const StaffScreen = ({ navigation }: any) => {
 
               {/* Modal Action Buttons (Cancel / Save) */}
               <View style={styles.modalButtonRow}>
-                <TouchableOpacity
-                  style={styles.btnSecondary}
-                  onPress={() => setEditingMember(null)}
-                  activeOpacity={0.8}
-                >
+                <TouchableOpacity style={styles.btnSecondary} onPress={() => setEditingMember(null)} activeOpacity={0.8}>
                   <Text style={styles.btnSecondaryText}>Cancel</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.btnPrimary}
-                  onPress={handleSaveEditCredentials}
-                  activeOpacity={0.8}
-                >
+                <TouchableOpacity style={styles.btnPrimary} onPress={handleSaveEditCredentials} activeOpacity={0.8}>
                   <Text style={styles.btnPrimaryText}>Save Changes</Text>
                 </TouchableOpacity>
               </View>
@@ -1147,11 +966,7 @@ export const StaffScreen = ({ navigation }: any) => {
               <Text style={styles.whatsAppBtnText}>Share via WhatsApp</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.doneBtn}
-              onPress={() => setCreatedCredentials(null)}
-              activeOpacity={0.8}
-            >
+            <TouchableOpacity style={styles.doneBtn} onPress={() => setCreatedCredentials(null)} activeOpacity={0.8}>
               <Text style={styles.doneBtnText}>Done</Text>
             </TouchableOpacity>
           </View>
@@ -1161,8 +976,9 @@ export const StaffScreen = ({ navigation }: any) => {
   );
 };
 
-const makeStyles = (theme: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (theme: AppTheme) => {
+  const rose = theme.mode === 'color' ? brand.rose : theme.textMuted;
+  return StyleSheet.create({
     screen: {
       flex: 1,
       backgroundColor: theme.bg,
@@ -1171,140 +987,33 @@ const makeStyles = (theme: AppTheme) =>
       paddingHorizontal: spacing.lg,
       paddingBottom: spacing.xxl,
     },
-    headerSectionRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginTop: spacing.xs,
-      marginBottom: spacing.md,
-    },
-    headerTextBox: {
-      flex: 1,
-    },
-    profileAvatarBtn: {
-      marginLeft: spacing.md,
-      borderRadius: 26,
-      shadowColor: '#2B0A3B',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.35,
-      shadowRadius: 16,
-      elevation: 6,
-    },
-    profileAvatarGradient: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    profileAvatarText: {
-      fontFamily: fonts.sansBold,
-      fontSize: 16,
-      color: '#FFFFFF',
-    },
-    addBtnWrap: {
-      borderRadius: radius.pill,
-      overflow: 'hidden',
-      shadowColor: '#2B0A3B',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.25,
-      shadowRadius: 8,
-      elevation: 4,
-    },
-    addBtnGradient: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 16,
-      paddingVertical: 8,
-      borderRadius: radius.pill,
-    },
-    addBtnText: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: '#FFFFFF',
-      letterSpacing: 0.2,
-    },
-    headerSection: {
-      marginTop: spacing.xs,
-      marginBottom: spacing.md,
-    },
-    caption: {
-      ...typography.captionTracked,
-      color: theme.textMuted,
-      marginBottom: spacing.xs,
-    },
-    title: {
-      ...typography.serifH1,
-      fontSize: 28,
-      color: theme.text,
-    },
-    segmentedContainer: {
-      flexDirection: 'row',
-      backgroundColor: theme.mode === 'dark' ? '#1F0B2B' : '#22062C',
-      borderRadius: radius.pill,
-      padding: 3,
-      marginBottom: spacing.lg,
-    },
-    segmentTab: {
-      flex: 1,
-      paddingVertical: 9,
-      alignItems: 'center',
-      borderRadius: radius.pill,
-    },
-    segmentTabActive: {
-      backgroundColor: theme.surface,
-      shadowColor: '#000',
-      shadowOpacity: 0.1,
-      shadowOffset: { width: 0, height: 2 },
-      shadowRadius: 4,
-      elevation: 2,
-    },
-    segmentText: {
-      fontSize: 13,
-      fontWeight: '600',
-      color: 'rgba(255, 255, 255, 0.72)',
-    },
-    segmentTextActive: {
-      color: theme.text,
-      fontWeight: '700',
-    },
+
+    /* Header (same pattern as My Earnings) */
+
+
+
+    /* Segmented control */
+    segmentedContainer: { flexDirection: 'row', padding: 4, borderRadius: 22, marginTop: spacing.md, marginBottom: spacing.md },
+    segmentTab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderRadius: 18 },
+    segmentTabActive: { backgroundColor: theme.mode === 'dark' ? '#FFFFFF' : theme.surface },
+    segmentText: { fontSize: 14, fontWeight: '600', color: theme.buttonText },
+    segmentTextActive: { color: theme.mode === 'dark' ? '#000000' : theme.text, fontWeight: '700' },
+
+    /* Utilization card */
     utilizationCard: {
-      borderRadius: radius.card,
+      borderRadius: 26,
       padding: spacing.lg,
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: spacing.lg,
+      boxShadow: '0px 8px 16px rgba(107, 74, 58, 0.3)',
     },
-    utilizationLeft: {
-      flex: 1,
-    },
-    utilLabel: {
-      fontSize: 10,
-      fontWeight: '700',
-      color: 'rgba(255,255,255,0.7)',
-      letterSpacing: 1.5,
-      marginBottom: 4,
-    },
-    utilNumber: {
-      fontSize: 32,
-      fontWeight: '700',
-      color: colors.white,
-      marginBottom: 2,
-    },
-    utilSubtext: {
-      fontSize: 12,
-      color: 'rgba(255,255,255,0.7)',
-    },
-    ringOuter: {
-      width: 68,
-      height: 68,
-      borderRadius: 34,
-      borderWidth: 5,
-      borderColor: 'rgba(255,255,255,0.3)',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
+    utilizationLeft: { flex: 1 },
+    utilLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: theme.mode === 'light' ? theme.textMuted : 'rgba(255,255,255,0.8)', marginBottom: 4 },
+    utilNumber: { fontFamily: fonts.heading, fontSize: 36, color: theme.mode === 'light' ? theme.text : '#FFFFFF' },
+    utilSubtext: { fontSize: 12, color: theme.mode === 'light' ? theme.textMuted : 'rgba(255,255,255,0.8)' },
+    ringOuter: { width: 68, height: 68, borderRadius: 34, borderWidth: 5, borderColor: theme.mode === 'light' ? theme.divider : 'rgba(255,255,255,0.4)', justifyContent: 'center', alignItems: 'center' },
     ringInner: {
       width: 52,
       height: 52,
@@ -1313,43 +1022,36 @@ const makeStyles = (theme: AppTheme) =>
       justifyContent: 'center',
       alignItems: 'center',
     },
-    ringText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: colors.white,
-    },
+    ringText: { fontFamily: fonts.heading, fontSize: 14, color: theme.mode === 'light' ? theme.text : '#FFFFFF' },
+
+    /* Directory header and rows */
     directoryHeaderRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-end',
       marginBottom: spacing.md,
     },
-    subCaption: {
-      ...typography.captionTracked,
-      fontSize: 10,
-      color: theme.textMuted,
-      marginBottom: 2,
-    },
-    subTitle: {
-      ...typography.serifH2,
-      fontSize: 18,
-      color: theme.text,
-    },
-    manageRolesLink: {
-      fontSize: 12,
-      fontWeight: '600',
-      color: theme.accent,
-    },
+    subCaption: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: theme.text, marginBottom: 2 },
+    subTitle: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36, color: rose },
+    manageRolesLink: { fontFamily: fonts.sansMedium, fontSize: 12, color: rose },
     staffRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.surface,
-      padding: spacing.md,
-      borderRadius: radius.card,
-      marginBottom: spacing.sm,
-      borderWidth: 1,
-      borderColor: theme.divider,
+      backgroundColor: theme.card,
+      paddingVertical: 16,
+      paddingHorizontal: 16,
+      borderRadius: 18,
+      marginBottom: 10,
+      boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.2)',
     },
+    rowStripe: { width: 4, height: 24, borderRadius: 2, marginRight: 14 },
+    rowAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, backgroundColor: theme.mode === 'color' ? brand.rose : theme.text },
+    staffName: { flex: 1, fontFamily: fonts.heading, fontSize: 18, color: theme.text },
+    bookingsBox: { alignItems: 'center', marginRight: 12 },
+    bookingsCount: { fontFamily: fonts.sansBold, fontSize: 15, color: theme.text },
+    bookingsLabel: { fontFamily: fonts.sans, fontSize: 10, color: rose },
+
+    /* Credentials tab */
     staffAvatar: {
       width: 38,
       height: 38,
@@ -1359,59 +1061,14 @@ const makeStyles = (theme: AppTheme) =>
       alignItems: 'center',
       marginRight: spacing.md,
     },
-    staffInitials: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    staffInfo: {
-      flex: 1,
-    },
-    staffName: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-      marginBottom: 2,
-    },
-    staffRole: {
-      fontSize: 12,
-      color: theme.textMuted,
-    },
-    staffMetaRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      flexWrap: 'wrap',
-      marginTop: 2,
-    },
-    loginIdBadge: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 3,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: radius.pill,
-      backgroundColor: theme.accentSoft,
-    },
-    loginIdText: {
-      fontSize: 10,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    bookingsPill: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    bookingsCount: {
-      fontSize: 12,
-      fontWeight: '600',
-      color: theme.textMuted,
-    },
+    staffInitials: { fontSize: 13, fontWeight: '700', color: theme.accent },
+
+    /* Schedule tab */
     scheduleCard: {
-      backgroundColor: theme.surface,
+      backgroundColor: theme.card,
+      borderWidth: 0,
       borderRadius: radius.card,
       padding: spacing.lg,
-      borderWidth: 1,
       borderColor: theme.divider,
     },
     scheduleHeaderRow: {
@@ -1420,9 +1077,7 @@ const makeStyles = (theme: AppTheme) =>
       alignItems: 'center',
       marginBottom: spacing.lg,
     },
-    weekArrowRow: {
-      flexDirection: 'row',
-    },
+    weekArrowRow: { flexDirection: 'row' },
     arrowCircle: {
       width: 28,
       height: 28,
@@ -1437,10 +1092,7 @@ const makeStyles = (theme: AppTheme) =>
       borderBottomColor: theme.divider,
       paddingVertical: spacing.md,
     },
-    expandableHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
+    expandableHeader: { flexDirection: 'row', alignItems: 'center' },
     staffSmallAvatar: {
       width: 28,
       height: 28,
@@ -1450,43 +1102,20 @@ const makeStyles = (theme: AppTheme) =>
       alignItems: 'center',
       marginRight: spacing.sm,
     },
-    staffSmallInitials: {
-      fontSize: 11,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    expandableName: {
-      flex: 1,
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-    },
+    staffSmallInitials: { fontSize: 11, fontWeight: '700', color: theme.accent },
+    expandableName: { flex: 1, fontSize: 14, fontWeight: '700', color: theme.text },
     shiftsContainer: {
       backgroundColor: theme.mode === 'dark' ? 'rgba(255,255,255,0.06)' : colors.lavender,
       borderRadius: radius.card,
       padding: spacing.md,
       marginTop: spacing.md,
     },
-    shiftRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      paddingVertical: 5,
-    },
-    shiftDay: {
-      width: 38,
-      fontSize: 12,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    shiftHours: {
-      flex: 1,
-      fontSize: 12,
-      color: theme.text,
-    },
-    shiftClients: {
-      fontSize: 11,
-      color: theme.textMuted,
-    },
+    shiftRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 5 },
+    shiftDay: { width: 38, fontSize: 12, fontWeight: '700', color: theme.accent },
+    shiftHours: { flex: 1, fontSize: 12, color: theme.text },
+    shiftClients: { fontSize: 11, color: theme.textMuted },
+
+    /* Modals */
     modalBackdrop: {
       flex: 1,
       backgroundColor: 'rgba(0,0,0,0.5)',
@@ -1507,17 +1136,8 @@ const makeStyles = (theme: AppTheme) =>
       alignItems: 'flex-start',
       marginBottom: spacing.md,
     },
-    modalEyebrow: {
-      ...typography.captionTracked,
-      fontSize: 10,
-      color: theme.textMuted,
-      marginBottom: 2,
-    },
-    modalTitle: {
-      ...typography.serifH2,
-      fontSize: 22,
-      color: theme.text,
-    },
+    modalEyebrow: { ...typography.captionTracked, fontSize: 10, color: theme.textMuted, marginBottom: 2 },
+    modalTitle: { ...typography.serifH2, fontSize: 22, color: theme.text },
     modalCloseCircle: {
       width: 32,
       height: 32,
@@ -1526,23 +1146,14 @@ const makeStyles = (theme: AppTheme) =>
       justifyContent: 'center',
       alignItems: 'center',
     },
-    inputLabel: {
-      ...typography.captionTracked,
-      fontSize: 10,
-      color: theme.textMuted,
-      marginBottom: 4,
-    },
+    inputLabel: { ...typography.captionTracked, fontSize: 10, color: theme.textMuted, marginBottom: 4 },
     inputHeaderRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: 4,
     },
-    optionalBadge: {
-      fontSize: 10,
-      fontStyle: 'italic',
-      color: theme.textMuted,
-    },
+    optionalBadge: { fontSize: 10, fontStyle: 'italic', color: theme.textMuted },
     modalInput: {
       backgroundColor: theme.bg,
       borderRadius: radius.input,
@@ -1554,11 +1165,7 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.divider,
     },
-    roleSegmentRow: {
-      flexDirection: 'row',
-      gap: 10,
-      marginBottom: spacing.md,
-    },
+    roleSegmentRow: { flexDirection: 'row', gap: 10, marginBottom: spacing.md },
     roleSegmentBtn: {
       flex: 1,
       flexDirection: 'row',
@@ -1570,25 +1177,11 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1.5,
       borderColor: theme.divider,
     },
-    roleSegmentBtnActive: {
-      backgroundColor: theme.accent,
-      borderColor: theme.accent,
-    },
-    roleSegmentText: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: theme.text,
-    },
-    roleSegmentTextActive: {
-      color: colors.white,
-    },
-    specializationBlock: {
-      marginBottom: spacing.xs,
-    },
-    roleChoiceScroll: {
-      paddingBottom: spacing.sm,
-      marginBottom: spacing.xs,
-    },
+    roleSegmentBtnActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+    roleSegmentText: { fontSize: 13, fontWeight: '700', color: theme.text },
+    roleSegmentTextActive: { color: colors.white },
+    specializationBlock: { marginBottom: spacing.xs },
+    roleChoiceScroll: { paddingBottom: spacing.sm, marginBottom: spacing.xs },
     choicePill: {
       paddingHorizontal: spacing.md,
       paddingVertical: 7,
@@ -1598,24 +1191,10 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.divider,
     },
-    choicePillActive: {
-      backgroundColor: theme.accent,
-      borderColor: theme.accent,
-    },
-    choicePillText: {
-      fontSize: 12,
-      color: theme.text,
-      fontWeight: '600',
-    },
-    choicePillTextActive: {
-      color: colors.white,
-    },
-    chipsRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 6,
-      marginBottom: spacing.md,
-    },
+    choicePillActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+    choicePillText: { fontSize: 12, color: theme.text, fontWeight: '600' },
+    choicePillTextActive: { color: colors.white },
+    chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing.md },
     chip: {
       backgroundColor: theme.bg,
       paddingHorizontal: 10,
@@ -1624,18 +1203,9 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.divider,
     },
-    chipActive: {
-      backgroundColor: theme.accent,
-      borderColor: theme.accent,
-    },
-    chipText: {
-      fontSize: 11,
-      color: theme.text,
-      fontWeight: '600',
-    },
-    chipTextActive: {
-      color: colors.white,
-    },
+    chipActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+    chipText: { fontSize: 11, color: theme.text, fontWeight: '600' },
+    chipTextActive: { color: colors.white },
     modalButtonRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -1651,11 +1221,7 @@ const makeStyles = (theme: AppTheme) =>
       borderColor: theme.accent,
       alignItems: 'center',
     },
-    btnSecondaryText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.accent,
-    },
+    btnSecondaryText: { fontSize: 14, fontWeight: '700', color: theme.accent },
     btnPrimary: {
       flex: 1,
       paddingVertical: 14,
@@ -1663,12 +1229,9 @@ const makeStyles = (theme: AppTheme) =>
       backgroundColor: theme.accent,
       alignItems: 'center',
     },
-    btnPrimaryText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: colors.white,
-    },
-    // Credentials Section inside Modal
+    btnPrimaryText: { fontSize: 14, fontWeight: '700', color: colors.white },
+
+    /* Credentials section inside the modal */
     credentialsSectionCard: {
       backgroundColor: theme.accentSoft,
       borderRadius: radius.card,
@@ -1677,12 +1240,7 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.accent + '30',
     },
-    credSectionHeader: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
-      marginBottom: 4,
-    },
+    credSectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 4 },
     credIconBadge: {
       width: 28,
       height: 28,
@@ -1691,16 +1249,8 @@ const makeStyles = (theme: AppTheme) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    credSectionTitle: {
-      fontSize: 11,
-      fontWeight: '800',
-      letterSpacing: 0.8,
-      color: theme.accent,
-    },
-    credSectionSubtitle: {
-      fontSize: 11,
-      color: theme.textMuted,
-    },
+    credSectionTitle: { fontSize: 11, fontWeight: '800', letterSpacing: 0.8, color: theme.accent },
+    credSectionSubtitle: { fontSize: 11, color: theme.textMuted },
     generatedIdBox: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1712,34 +1262,16 @@ const makeStyles = (theme: AppTheme) =>
       height: 44,
       marginBottom: spacing.xs,
     },
-    generatedIdInput: {
-      flex: 1,
-      fontSize: 13,
-      fontWeight: '600',
-      color: theme.text,
-    },
+    generatedIdInput: { flex: 1, fontSize: 13, fontWeight: '600', color: theme.text },
     autoTagBadge: {
       backgroundColor: theme.accent,
       paddingHorizontal: 6,
       paddingVertical: 2,
       borderRadius: 4,
     },
-    autoTagText: {
-      fontSize: 9,
-      fontWeight: '700',
-      color: colors.white,
-      textTransform: 'uppercase',
-    },
-    randomPwBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    randomPwText: {
-      fontSize: 11,
-      fontWeight: '700',
-      color: theme.accent,
-    },
+    autoTagText: { fontSize: 9, fontWeight: '700', color: colors.white, textTransform: 'uppercase' },
+    randomPwBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    randomPwText: { fontSize: 11, fontWeight: '700', color: theme.accent },
     pwInputRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1750,11 +1282,9 @@ const makeStyles = (theme: AppTheme) =>
       paddingHorizontal: spacing.md,
       height: 44,
     },
-    pwEyeBtn: {
-      padding: 4,
-      marginLeft: 6,
-    },
-    // Credentials Success Popup Modal
+    pwEyeBtn: { padding: 4, marginLeft: 6 },
+
+    /* Credentials success popup */
     credCard: {
       backgroundColor: theme.surface,
       borderRadius: 24,
@@ -1765,23 +1295,9 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.divider,
     },
-    credSuccessBadge: {
-      marginBottom: spacing.sm,
-    },
-    credTitle: {
-      fontSize: 20,
-      fontFamily: fonts.heading,
-      color: theme.text,
-      textAlign: 'center',
-      marginBottom: 4,
-    },
-    credSubtitle: {
-      fontSize: 12,
-      color: theme.textMuted,
-      textAlign: 'center',
-      marginBottom: spacing.lg,
-      lineHeight: 16,
-    },
+    credSuccessBadge: { marginBottom: spacing.sm },
+    credTitle: { fontSize: 20, fontFamily: fonts.heading, color: theme.text, textAlign: 'center', marginBottom: 4 },
+    credSubtitle: { fontSize: 12, color: theme.textMuted, textAlign: 'center', marginBottom: spacing.lg, lineHeight: 16 },
     credBox: {
       width: '100%',
       backgroundColor: theme.bg,
@@ -1791,28 +1307,10 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.divider,
     },
-    credRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingVertical: 6,
-    },
-    credLabel: {
-      fontSize: 10,
-      fontWeight: '700',
-      color: theme.textMuted,
-      letterSpacing: 0.5,
-    },
-    credValue: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: theme.text,
-    },
-    credDivider: {
-      height: 1,
-      backgroundColor: theme.divider,
-      marginVertical: 2,
-    },
+    credRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 },
+    credLabel: { fontSize: 10, fontWeight: '700', color: theme.textMuted, letterSpacing: 0.5 },
+    credValue: { fontSize: 13, fontWeight: '700', color: theme.text },
+    credDivider: { height: 1, backgroundColor: theme.divider, marginVertical: 2 },
     whatsAppBtn: {
       width: '100%',
       flexDirection: 'row',
@@ -1824,11 +1322,7 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: radius.pill,
       marginBottom: spacing.sm,
     },
-    whatsAppBtnText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: '#FFFFFF',
-    },
+    whatsAppBtnText: { fontSize: 14, fontWeight: '700', color: '#FFFFFF' },
     doneBtn: {
       width: '100%',
       paddingVertical: 12,
@@ -1837,18 +1331,10 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: radius.pill,
       backgroundColor: theme.accentSoft,
     },
-    doneBtnText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    // Credentials Tab Styles
-    credFilterRow: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 6,
-      marginBottom: spacing.md,
-    },
+    doneBtnText: { fontSize: 14, fontWeight: '700', color: theme.accent },
+
+    /* Credentials tab cards */
+    credFilterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: spacing.md },
     credFilterPill: {
       paddingHorizontal: 12,
       paddingVertical: 6,
@@ -1857,37 +1343,22 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.divider,
     },
-    credFilterPillActive: {
-      backgroundColor: theme.accent,
-      borderColor: theme.accent,
-    },
-    credFilterPillText: {
-      fontSize: 11,
-      fontWeight: '600',
-      color: theme.textMuted,
-    },
-    credFilterPillTextActive: {
-      color: colors.white,
-      fontWeight: '700',
-    },
+    credFilterPillActive: { backgroundColor: theme.accent, borderColor: theme.accent },
+    credFilterPillText: { fontSize: 11, fontWeight: '600', color: theme.textMuted },
+    credFilterPillTextActive: { color: colors.white, fontWeight: '700' },
     credMemberCard: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.surface,
       borderRadius: radius.card,
       padding: spacing.md,
       marginBottom: spacing.sm,
-      borderWidth: 1,
+      backgroundColor: theme.card,
+      borderWidth: 0,
       borderColor: theme.divider,
+      overflow: 'hidden',
     },
-    credMemberCardDisabled: {
-      opacity: 0.6,
-      borderColor: theme.divider,
-    },
-    credMemberAvatarWrapper: {
-      position: 'relative',
-      marginRight: spacing.md,
-    },
+    credMemberCardDisabled: { opacity: 0.6, borderColor: theme.divider },
+    credMemberAvatarWrapper: { position: 'relative', marginRight: spacing.md },
     statusDot: {
       position: 'absolute',
       bottom: 0,
@@ -1898,34 +1369,17 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1.5,
       borderColor: theme.surface,
     },
-    credMemberInfo: {
-      flex: 1,
-    },
+    credMemberInfo: { flex: 1 },
     credMemberNameRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginBottom: 2,
     },
-    credMemberName: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-    },
-    statusBadge: {
-      paddingHorizontal: 7,
-      paddingVertical: 2,
-      borderRadius: radius.pill,
-    },
-    statusBadgeText: {
-      fontSize: 9.5,
-      fontWeight: '700',
-    },
-    credMemberRole: {
-      fontSize: 11.5,
-      color: theme.textMuted,
-      marginBottom: 6,
-    },
+    credMemberName: { fontSize: 14, fontWeight: '700', color: theme.text },
+    statusBadge: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.pill },
+    statusBadgeText: { fontSize: 9.5, fontWeight: '700' },
+    credMemberRole: { fontSize: 11.5, color: theme.textMuted, marginBottom: 6 },
     credDetailBar: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1937,28 +1391,10 @@ const makeStyles = (theme: AppTheme) =>
       borderWidth: 1,
       borderColor: theme.divider,
     },
-    credBarItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    credBarLoginId: {
-      fontSize: 10.5,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    credBarDivider: {
-      width: 1,
-      height: 10,
-      backgroundColor: theme.divider,
-      marginHorizontal: 8,
-    },
-    credBarPassword: {
-      fontSize: 10.5,
-      fontWeight: '600',
-      color: theme.textMuted,
-      letterSpacing: 1,
-    },
+    credBarItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    credBarLoginId: { fontSize: 10.5, fontWeight: '700', color: theme.accent },
+    credBarDivider: { width: 1, height: 10, backgroundColor: theme.divider, marginHorizontal: 8 },
+    credBarPassword: { fontSize: 10.5, fontWeight: '600', color: theme.textMuted, letterSpacing: 1 },
     credEditBtn: {
       width: 32,
       height: 32,
@@ -1968,7 +1404,8 @@ const makeStyles = (theme: AppTheme) =>
       justifyContent: 'center',
       marginLeft: spacing.sm,
     },
-    // Account Status Toggle in Edit Modal
+
+    /* Account status toggle in the edit modal */
     accountStatusRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1979,16 +1416,8 @@ const makeStyles = (theme: AppTheme) =>
       marginTop: spacing.md,
       marginBottom: spacing.xs,
     },
-    accountStatusTitle: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: theme.text,
-      marginBottom: 2,
-    },
-    accountStatusSubtitle: {
-      fontSize: 11,
-      color: theme.textMuted,
-    },
+    accountStatusTitle: { fontSize: 13, fontWeight: '700', color: theme.text, marginBottom: 2 },
+    accountStatusSubtitle: { fontSize: 11, color: theme.textMuted },
     statusToggleBtn: {
       width: 44,
       height: 24,
@@ -1997,16 +1426,10 @@ const makeStyles = (theme: AppTheme) =>
       padding: 2,
       justifyContent: 'center',
     },
-    statusToggleBtnActive: {
-      backgroundColor: '#3E8E6B',
-    },
-    statusToggleCircle: {
-      width: 20,
-      height: 20,
-      borderRadius: 10,
-      backgroundColor: colors.white,
-    },
-    statusToggleCircleActive: {
-      alignSelf: 'flex-end',
-    },
+
+
+    statusToggleBtnActive: { backgroundColor: '#3E8E6B' },
+    statusToggleCircle: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.white },
+    statusToggleCircleActive: { alignSelf: 'flex-end' },
   });
+};
