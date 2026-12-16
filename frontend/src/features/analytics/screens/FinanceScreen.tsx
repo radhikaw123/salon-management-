@@ -21,7 +21,7 @@ import { MetricTile } from '../../../shared/components/MetricTile';
 import { formatRupee } from '../../../shared/api/mockData';
 import { formatFullDate } from '@/features/staff/format';
 import { PayoutSheet, type PayoutRequest } from '../components/PayoutSheet';
-import { STAFF_PAYOUTS, daysBetween, payoutFor } from '../payout';
+import { STAFF_PAYOUTS, payoutFor } from '../payout';
 import { StatusBadge } from '../../../shared/components/StatusBadge';
 import { RevenueSheet } from '../components/RevenueSheet';
 import { DEFAULT_REVENUE, effectiveCommissionRate, netRevenue, type RevenueData } from '../revenue';
@@ -66,7 +66,7 @@ const payrollShare = effectiveCommissionRate(PAYROLL, gross);
     setSelected(null);
   };
   // payouts appear after "Generate": the chosen people, paid for the chosen days
-  const days = request ? daysBetween(request.from, request.to) : 0;
+  const days = request?.paidDays ?? 0;
   const rows = useMemo(() => {
     if (!request) return [];
     return STAFF_PAYOUTS.filter((p) => request.who === 'all' || p.name === request.who).map((p) => ({
@@ -82,7 +82,7 @@ const payrollShare = effectiveCommissionRate(PAYROLL, gross);
       <OwnerWorkspaceHeader
         topInset={insets.top}
         eyebrow="FINANCIAL PULSE"
-        title="Money, made clear."
+        title="Money, made clear"
         subtitle="Revenue, payroll and payouts"
         onProfilePress={() =>
           navigation.navigate('Profile', {
@@ -194,7 +194,7 @@ const payrollShare = effectiveCommissionRate(PAYROLL, gross);
               {request ? (
                 <>
                   <Text style={styles.rangeText}>
-                    {formatFullDate(request.from)} – {formatFullDate(request.to)} · {days} {days === 1 ? 'day' : 'days'}
+                    {formatFullDate(request.from)} – {formatFullDate(request.to)} · {days} paid {days === 1 ? 'day' : 'days'}
                   </Text>
                   {rows.map(({ p, amount }, i) => (
                                        <PressableScale
@@ -242,7 +242,7 @@ const payrollShare = effectiveCommissionRate(PAYROLL, gross);
             <Text style={styles.dialogAmount}>{formatRupee(selected?.amount ?? 0)}</Text>
             {request && (
               <Text style={styles.dialogNote}>
-                {formatFullDate(request.from)} – {formatFullDate(request.to)} · {days} {days === 1 ? 'day' : 'days'}
+                {formatFullDate(request.from)} – {formatFullDate(request.to)} · {days} paid {days === 1 ? 'day' : 'days'}
               </Text>
             )}
             {isPaid && <StatusBadge label="PAID" />}

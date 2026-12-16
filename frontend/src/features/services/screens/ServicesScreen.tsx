@@ -1,4 +1,6 @@
-import React, { useState, useMemo } from 'react';
+import * as ImagePicker from 'expo-image-picker';
+import { LoadMoreButton } from '../../../shared/components/LoadMoreButton';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,12 +12,20 @@ import {
   Modal,
   Switch,
   Platform,
+  Keyboard,
+  KeyboardAvoidingView,
+  Alert,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
+import { Feather, Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
-import { colors, gradients, fonts, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
-import { SalonHeader } from '../../../shared/components/SalonHeader';
+import { colors, gradients,brand, fonts, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
+import { StatusBar } from 'react-native';   // or add it to your react-native import
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { OwnerWorkspaceHeader } from '../../../shared/components/OwnerWorkspaceHeader';
+import { SegmentedToggle } from '../../../shared/components/SegmentedToggle';
+import { PressableScale } from '../../../shared/components/PressableScale';
+import { GradientText } from '../../../shared/components/GradientText';
 import {
   mockCategories,
   mockServicesList,
@@ -25,40 +35,77 @@ import {
 } from '../../../shared/api/mockData';
 
 const CATEGORY_COLORS = [
-  '#E09F8F', // Coral Peach
-  '#A9BEA9', // Sage Green
-  '#C8B6CD', // Lavender Lilac
-  '#D2BE98', // Sand Gold
-  '#A4BCC7', // Powder Blue
-  '#EABFA2', // Soft Apricot
+  '#F7E7CE', // Cream
+  '#A9BEA9', '#C8B6CD', '#D2BE98', '#A4BCC7', '#EABFA2',
 ];
 
-const CATEGORY_ICONS: Array<keyof typeof Ionicons.glyphMap> = [
-  'cut-outline',
-  'sparkles-outline',
-  'brush-outline',
-  'color-palette-outline',
-  'flower-outline',
+
+const SEGS = [
+  { key: 'categories' as const, label: 'Categories' },
+  { key: 'serviceList' as const, label: 'Service list' },
 ];
-
-const SEGMENT_GRADIENT = ['#BA5C63', '#7A3273', '#3E104B', '#22062C'] as const;
-
 export const ServicesScreen = () => {
   const navigation = useNavigation<any>();
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const insets = useSafeAreaInsets();
+const dark = theme.mode === 'dark';
+const rose = theme.mode === 'color' ? brand.rose : theme.textMuted;
+const ph = dark ? theme.textMuted : brand.rose;
+const onGrad = dark ? '#000000' : '#FFFFFF';
+const grad = (theme.mode === 'color'
+  ? ['#C27D88', '#6b4a3a', '#B56B78']
+  : dark ? ['#FFFFFF', '#FFFFFF'] : theme.buttonGradient) as unknown as readonly [string, string, ...string[]];
+const SEGMENT_GRADIENT = grad; // existing buttons below now follow the theme
+const GradFill = () => (
+  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+);
+const filterGrad = (theme.mode === 'color'
+  ? ['#A65770', '#6B3E49', '#934B62']
+  : dark ? ['#FFFFFF', '#FFFFFF'] : theme.buttonGradient) as unknown as readonly [string, string, ...string[]];
+const FilterFill = () => (
+  <LinearGradient colors={filterGrad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+);
+  const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [activeSegment, setActiveSegment] = useState<'categories' | 'serviceList'>('categories');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const searchInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [categories, setCategories] = useState<ServiceCategory[]>(mockCategories);
   const [services, setServices] = useState<ServiceItem[]>(mockServicesList);
+
+  const categoryForm = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const serviceForm = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (focusTimer.current !== null) clearTimeout(focusTimer.current);
+  }, []);
+
+  const revealField = (form: React.RefObject<React.ComponentRef<typeof ScrollView> | null>, target: number) => {
+    if (focusTimer.current !== null) clearTimeout(focusTimer.current);
+    focusTimer.current = setTimeout(() => {
+      form.current?.getScrollResponder()?.scrollResponderScrollNativeHandleToKeyboard(target, 24, true);
+    }, 350);
+  };
 
   // Category Modal State (Add or Edit)
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<ServiceCategory | null>(null);
   const [catName, setCatName] = useState('');
   const [catDesc, setCatDesc] = useState('');
-  const [selectedIconIndex, setSelectedIconIndex] = useState(0);
+  const [categoryPhoto, setCategoryPhoto] = useState<string | null>(null);
+
+  const pickCategoryPhoto = async () => {
+    Keyboard.dismiss();
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85 });
+      if (!result.canceled && result.assets[0]) setCategoryPhoto(result.assets[0].uri);
+    } catch {
+      Alert.alert('Could not open photos', 'Please try again.');
+    }
+  };
+  
   const [selectedColor, setSelectedColor] = useState(CATEGORY_COLORS[0]);
 
   // Service Modal State (Add or Edit)
@@ -74,9 +121,10 @@ export const ServicesScreen = () => {
   // Open Edit Category Modal
   const handleOpenEditCategory = (category: ServiceCategory) => {
     setEditingCategory(category);
+    setCategoryPhoto(category.imageUrl ?? null);
     setCatName(category.name);
     setCatDesc('');
-    setSelectedIconIndex(category.name.includes('Hair') ? 0 : category.name.includes('Skin') ? 1 : 2);
+   
     setSelectedColor(CATEGORY_COLORS[0]);
     setIsCategoryModalOpen(true);
   };
@@ -85,8 +133,9 @@ export const ServicesScreen = () => {
   const handleOpenAddCategory = () => {
     setEditingCategory(null);
     setCatName('');
+    setCategoryPhoto(null);
     setCatDesc('');
-    setSelectedIconIndex(0);
+    
     setSelectedColor(CATEGORY_COLORS[0]);
     setIsCategoryModalOpen(true);
   };
@@ -100,7 +149,7 @@ export const ServicesScreen = () => {
       setCategories(
         categories.map((c) =>
           c.id === editingCategory.id
-            ? { ...c, name: catName.trim() }
+            ? { ...c, name: catName.trim(), imageUrl: categoryPhoto ?? c.imageUrl }
             : c
         )
       );
@@ -112,7 +161,7 @@ export const ServicesScreen = () => {
           id: `cat_${Date.now()}`,
           name: catName.trim(),
           serviceCount: 0,
-          imageUrl: 'https://images.unsplash.com/photo-1560869713-7d0a29430803?w=500&auto=format&fit=crop&q=60',
+          imageUrl: categoryPhoto ?? 'https://images.unsplash.com/photo-1560869713-7d0a29430803?w=500&auto=format&fit=crop&q=60',
         },
       ]);
     }
@@ -122,13 +171,24 @@ export const ServicesScreen = () => {
 
   // Delete Category
   const handleDeleteCategory = (id: string) => {
-    setCategories(categories.filter((c) => c.id !== id));
-    setIsCategoryModalOpen(false);
-    setEditingCategory(null);
+    Alert.alert('Delete this category?', 'Are you sure? This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          setCategories((current) => current.filter((item) => item.id !== id));
+          setIsCategoryModalOpen(false);
+          setEditingCategory(null);
+        },
+      },
+    ]);
   };
 
   // Click on a Category Card -> Switch to Service List and filter by that category
   const handleCategoryCardPress = (categoryName: string) => {
+    setSearchQuery('');
+    setFiltersOpen(false);
     setSelectedCategoryFilter(categoryName);
     setActiveSegment('serviceList');
   };
@@ -195,12 +255,31 @@ export const ServicesScreen = () => {
 
   // Delete Service
   const handleDeleteService = (id: string) => {
-    setServices(services.filter((s) => s.id !== id));
-    setIsServiceModalOpen(false);
-    setEditingService(null);
+    Alert.alert('Delete this service?', 'Are you sure? This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          setServices((current) => current.filter((item) => item.id !== id));
+          setIsServiceModalOpen(false);
+          setEditingService(null);
+        },
+      },
+    ]);
   };
 
   // Filter Services by Category and Search Text
+  const query = searchQuery.trim().toLowerCase();
+  const matchingCategories = categories.filter((category) => category.name.toLowerCase().includes(query));
+  const categoryOptions = [
+    { id: '__all__', name: null, label: `All (${services.length})` },
+    ...matchingCategories.map((category) => ({
+      id: category.id,
+      name: category.name,
+      label: `${category.name} (${services.filter((service) => service.category.toLowerCase() === category.name.toLowerCase()).length})`,
+    })),
+  ];
   const filteredServices = services.filter((s) => {
     const matchesCategory =
       !selectedCategoryFilter || selectedCategoryFilter === 'All'
@@ -208,102 +287,39 @@ export const ServicesScreen = () => {
         : s.category.toLowerCase() === selectedCategoryFilter.toLowerCase();
 
     const matchesSearch =
-      searchQuery.trim() === ''
-        ? true
-        : s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          s.category.toLowerCase().includes(searchQuery.toLowerCase());
+      !query || s.name.toLowerCase().includes(query) || s.category.toLowerCase().includes(query);
 
     return matchesCategory && matchesSearch;
   });
 
   return (
     <View style={styles.screen}>
-      <SalonHeader
-        profileInitials="IR"
-        onProfilePress={() =>
-          navigation.navigate('Profile', {
-            name: 'Isabella Rossi',
-            subtitle: 'Salon Owner & Director · ID OWN-0001',
-            caption: 'OWNER WORKSPACE',
-            initials: 'IR',
-          })
-        }
-      />
+      <StatusBar barStyle={theme.statusBar} />
+<View>
+  <OwnerWorkspaceHeader
+    topInset={insets.top}
+    eyebrow="THE TREATMENT MENU"
+    title="Services & rituals"
+    subtitle="See all Categories and Services"
+    onProfilePress={() =>
+      navigation.navigate('Profile', {
+        name: 'Isabella Rossi',
+        subtitle: 'Salon Owner & Director · ID OWN-0001',
+        caption: 'OWNER WORKSPACE',
+        initials: 'IR',
+      })
+    }
+  />
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* Title & Profile Avatar */}
-        <View style={styles.headerSectionRow}>
-          <View style={styles.headerTextBox}>
-            <Text style={styles.caption}>THE TREATMENT MENU</Text>
-            <Text style={styles.title}>
-              Services & <Text style={{ fontStyle: 'italic', fontWeight: '400' }}>rituals.</Text>
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Add service or category"
-            activeOpacity={0.8}
-            onPress={() =>
-              activeSegment === 'categories'
-                ? handleOpenAddCategory()
-                : handleOpenAddService()
-            }
-            style={styles.addBtnWrap}
-          >
-            <LinearGradient
-              colors={SEGMENT_GRADIENT}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={styles.addBtnGradient}
-            >
-              <Ionicons name="add" size={16} color="#FFFFFF" style={{ marginRight: 2 }} />
-              <Text style={styles.addBtnText}>Add</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-
-        {/* Segmented Control: Categories vs Service list */}
-        <View style={styles.segmentedContainer}>
-          <TouchableOpacity
-            style={[
-              styles.segmentTab,
-              activeSegment === 'categories' && styles.segmentTabActive,
-            ]}
-            onPress={() => setActiveSegment('categories')}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                activeSegment === 'categories' && styles.segmentTextActive,
-              ]}
-            >
-              Categories
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.segmentTab,
-              activeSegment === 'serviceList' && styles.segmentTabActive,
-            ]}
-            onPress={() => setActiveSegment('serviceList')}
-            activeOpacity={0.8}
-          >
-            <Text
-              style={[
-                styles.segmentText,
-                activeSegment === 'serviceList' && styles.segmentTextActive,
-              ]}
-            >
-              Service list
-            </Text>
-          </TouchableOpacity>
-        </View>
+</View>
+<ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={styles.scrollContent}>
+  <View style={styles.toggleWrap}>
+    <SegmentedToggle options={SEGS} value={activeSegment} onChange={(segment) => {
+      setFiltersOpen(false);
+      Keyboard.dismiss();
+      setActiveSegment(segment);
+    }} />
+  </View>
 
         {/* ============================================================ */}
         {/* VIEW 1: CATEGORIES GRID                                      */}
@@ -311,33 +327,21 @@ export const ServicesScreen = () => {
         {activeSegment === 'categories' ? (
           <View>
             <View style={styles.sectionHeaderRow}>
-              <View>
-                <Text style={styles.subCaption}>SERVICE CATEGORIES</Text>
-                <Text style={styles.subTitle}>Explore your menu</Text>
-              </View>
-              <View style={styles.headerRightGroup}>
-                <Text style={styles.countBadge}>{categories.length} categories</Text>
-                <TouchableOpacity
-                  onPress={handleOpenAddCategory}
-                  activeOpacity={0.8}
-                  style={styles.addCategoryHeaderBtn}
-                >
-                  <LinearGradient
-                    colors={SEGMENT_GRADIENT}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={styles.addCategoryHeaderGradient}
-                  >
-                    <Ionicons name="add" size={14} color="#FFFFFF" style={{ marginRight: 3 }} />
-                    <Text style={styles.addCategoryHeaderText}>Add category</Text>
-                  </LinearGradient>
-                </TouchableOpacity>
-              </View>
-            </View>
+  <View>
+    <Text style={styles.subCaption}>SERVICE CATEGORIES</Text>
+    <GradientText colors={theme.headingGradient} style={styles.subTitle}>Explore your menu</GradientText>
+  </View>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add category" onPress={handleOpenAddCategory} activeOpacity={0.8} style={styles.addBtnWrap}>
+    <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.addBtnGradient}>
+      <Ionicons name="add" size={16} color={onGrad} style={{ marginRight: 2 }} />
+      <Text style={styles.addBtnText}>Add</Text>
+    </LinearGradient>
+  </TouchableOpacity>
+</View>
 
             {/* 2-Column Categories Grid */}
             <View style={styles.categoryGrid}>
-              {categories.map((cat) => {
+              {(categoriesExpanded ? categories : categories.slice(0, 2)).map((cat) => {
                 const count = services.filter((s) => s.category.toLowerCase() === cat.name.toLowerCase()).length;
                 return (
                   <TouchableOpacity
@@ -348,36 +352,37 @@ export const ServicesScreen = () => {
                   >
                     <Image source={{ uri: cat.imageUrl }} style={styles.categoryImage} />
                     <View style={styles.categoryOverlay}>
-                      <View style={styles.categoryHeader}>
-                        {/* Eye / View Icon */}
-                        <View style={styles.actionIconCircle}>
-                          <Ionicons name="eye-outline" size={13} color={colors.plumDeep} />
-                        </View>
-
-                        {/* Pencil (Edit Category) Icon */}
-                        <TouchableOpacity
-                          style={styles.actionIconCircle}
-                          activeOpacity={0.8}
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            handleOpenEditCategory(cat);
-                          }}
-                        >
-                          <Ionicons name="pencil" size={13} color={colors.plumDeep} />
-                        </TouchableOpacity>
-                      </View>
-
-                      <View>
-                        <Text style={styles.categoryName}>{cat.name}</Text>
-                        <Text style={styles.categoryServicesText}>
-                          {count > 0 ? count : cat.serviceCount} services
-                        </Text>
-                      </View>
-                    </View>
+  <View style={styles.categoryHeader}>
+    <View style={styles.actionIconCircle}>
+      <Ionicons name="eye-outline" size={15} color={colors.plumDeep} />
+    </View>
+    <TouchableOpacity
+      style={styles.actionIconCircle}
+      activeOpacity={0.8}
+      onPress={(e) => {
+        e.stopPropagation();
+        handleOpenEditCategory(cat);
+      }}
+    >
+      <Ionicons name="pencil" size={15} color={colors.plumDeep} />
+    </TouchableOpacity>
+  </View>
+  <View>
+    <Text style={styles.categoryName}>{cat.name}</Text>
+    <Text style={styles.categoryServicesText}>{count > 0 ? count : cat.serviceCount} Services</Text>
+  </View>
+</View>
                   </TouchableOpacity>
                 );
               })}
             </View>
+            {categories.length > 2 && (
+              <LoadMoreButton
+                remaining={categoriesExpanded ? 0 : categories.length - 2}
+                expanded={categoriesExpanded}
+                onPress={() => setCategoriesExpanded(value => !value)}
+              />
+            )}
           </View>
         ) : (
           /* ============================================================ */
@@ -385,111 +390,95 @@ export const ServicesScreen = () => {
           /* ============================================================ */
           <View>
             {/* Search Bar + Add Button */}
+            
             <View style={styles.searchRow}>
-              <View style={styles.searchBar}>
-                <Ionicons name="search" size={16} color={theme.textMuted} />
-                <TextInput
-                  style={styles.searchInput}
-                  placeholder="Search treatments..."
-                  placeholderTextColor={theme.textMuted}
-                  value={searchQuery}
-                  onChangeText={setSearchQuery}
-                />
-              </View>
-              <TouchableOpacity
-                style={styles.addButtonOuter}
-                onPress={handleOpenAddService}
-                activeOpacity={0.8}
-              >
-           
-              </TouchableOpacity>
-            </View>
+  <View style={styles.searchBar}>
+    <PressableScale accessibilityRole="button" accessibilityLabel="Search services" hitSlop={8} onPress={() => {
+      setFiltersOpen(true);
+      searchInput.current?.focus();
+    }}>
+      <Ionicons name="search" size={16} color={rose} />
+    </PressableScale>
+    <TextInput
+      ref={searchInput}
+      style={styles.searchInput}
+      placeholder="Search treatments..."
+      placeholderTextColor={theme.mode === 'light' ? '#000000' : ph}
+      value={searchQuery}
+      onFocus={() => setFiltersOpen(true)}
+      onPressIn={() => setFiltersOpen(true)}
+      onBlur={() => setFiltersOpen(false)}
+      onChangeText={(text) => {
+        setSearchQuery(text);
+        setFiltersOpen(true);
+      }}
+    />
+    <PressableScale accessibilityRole="button" accessibilityLabel="Category filters" accessibilityState={{ expanded: filtersOpen }} hitSlop={8} onPress={() => setFiltersOpen(!filtersOpen)}>
+      <Ionicons name={filtersOpen ? 'chevron-up' : 'chevron-down'} size={16} color={rose} />
+    </PressableScale>
+  </View>
+</View>
 
-            {/* Category Filter Chips Horizontal Scroll */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.filterScroll}
-            >
-              <TouchableOpacity
-                style={[
-                  styles.filterPill,
-                  (!selectedCategoryFilter || selectedCategoryFilter === 'All') && styles.filterPillActive,
-                ]}
-                onPress={() => setSelectedCategoryFilter('All')}
-                activeOpacity={0.8}
-              >
-                <Text
-                  style={[
-                    styles.filterPillText,
-                    (!selectedCategoryFilter || selectedCategoryFilter === 'All') && styles.filterPillTextActive,
-                  ]}
-                >
-                  All ({services.length})
-                </Text>
-              </TouchableOpacity>
-
-              {categories.map((cat) => {
-                const count = services.filter((s) => s.category.toLowerCase() === cat.name.toLowerCase()).length;
-                const isSelected = selectedCategoryFilter?.toLowerCase() === cat.name.toLowerCase();
+            {filtersOpen && <View style={styles.filterDropdown}>
+              <ScrollView style={styles.filterDropdownScroll} showsVerticalScrollIndicator={false} nestedScrollEnabled keyboardShouldPersistTaps="handled">
+              {categoryOptions.map((filter, index) => {
+                const selected = selectedCategoryFilter?.toLowerCase() === filter.name?.toLowerCase();
                 return (
-                  <TouchableOpacity
-                    key={cat.id}
-                    style={[styles.filterPill, isSelected && styles.filterPillActive]}
-                    onPress={() => setSelectedCategoryFilter(cat.name)}
-                    activeOpacity={0.8}
+                  <PressableScale
+                    key={filter.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    style={[styles.filterOption, index > 0 && styles.filterOptionDivider, selected && styles.filterOptionSelected]}
+                    onPress={() => {
+                      setSelectedCategoryFilter(filter.name);
+                      setSearchQuery('');
+                      setFiltersOpen(false);
+                      Keyboard.dismiss();
+                    }}
                   >
-                    <Text style={[styles.filterPillText, isSelected && styles.filterPillTextActive]}>
-                      {cat.name} ({count > 0 ? count : cat.serviceCount})
-                    </Text>
-                  </TouchableOpacity>
+                    <Text style={[styles.filterOptionText, selected && styles.filterOptionTextSelected]} numberOfLines={1}>{filter.label}</Text>
+                    {selected && <Feather name="check" size={16} color={theme.accent} />}
+                  </PressableScale>
                 );
               })}
-            </ScrollView>
+              {!matchingCategories.length && <Text style={styles.filterEmpty}>No matching categories</Text>}
+              </ScrollView>
+            </View>}
 
             {/* Showing Count Indicator */}
             <View style={styles.countRow}>
-              <Text style={styles.showingText}>
-                Showing <Text style={{ fontWeight: '700', color: theme.text }}>{filteredServices.length} services</Text>
-                {selectedCategoryFilter && selectedCategoryFilter !== 'All' ? ` in ${selectedCategoryFilter}` : ''}
-              </Text>
-            </View>
+  <Text style={styles.showingText}>
+    Showing <Text style={{ fontWeight: '700' }}>{filteredServices.length} services</Text>
+    {selectedCategoryFilter && selectedCategoryFilter !== 'All' ? ` in ${selectedCategoryFilter}` : ''}
+  </Text>
+  <TouchableOpacity onPress={handleOpenAddService} activeOpacity={0.8} style={styles.addBtnWrap}>
+    <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.addBtnGradient}>
+      <Ionicons name="add" size={16} color={onGrad} style={{ marginRight: 2 }} />
+      <Text style={styles.addBtnText}>Add</Text>
+    </LinearGradient>
+  </TouchableOpacity>
+</View>
 
             {/* Service Rows */}
             {filteredServices.map((service) => (
-              <TouchableOpacity
-                key={service.id}
-                style={styles.serviceRow}
-                onPress={() => handleOpenEditService(service)}
-                activeOpacity={0.7}
-              >
-                <View style={styles.serviceAvatar}>
-                  <Text style={styles.serviceAvatarText}>
-                    {service.name.charAt(0)}
-                  </Text>
-                </View>
-
-                <View style={styles.serviceInfo}>
-                  <Text style={styles.serviceName}>{service.name}</Text>
-                  <View style={styles.serviceMetaRow}>
-                    <Text style={styles.serviceCategoryText}>{service.category}</Text>
-                    {service.popular && (
-                      <View style={styles.popularBadge}>
-                        <Text style={styles.popularBadgeText}>Popular</Text>
-                      </View>
-                    )}
-                  </View>
-                </View>
-
-                <View style={styles.servicePriceBlock}>
-                  <Text style={styles.servicePrice}>
-                    {formatRupee(service.price)}
-                  </Text>
-                  <View style={styles.editActionDots}>
-                    <Ionicons name="ellipsis-horizontal" size={16} color={theme.textMuted} />
-                  </View>
-                </View>
-              </TouchableOpacity>
+              <TouchableOpacity key={service.id} style={styles.serviceRow} onPress={() => handleOpenEditService(service)} activeOpacity={0.8}>
+  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.serviceAvatar}>
+    <Text style={styles.serviceAvatarText}>{service.name.charAt(0)}</Text>
+  </LinearGradient>
+  <View style={styles.serviceInfo}>
+    {service.popular && (
+      <View style={styles.popularBadge}>
+        <Text style={styles.popularBadgeText}>POPULAR</Text>
+      </View>
+    )}
+    <Text style={styles.serviceName} numberOfLines={1}>{service.name}</Text>
+    <Text style={styles.serviceCategoryText}>{service.category}</Text>
+  </View>
+  <View style={styles.servicePriceBlock}>
+    <Text style={styles.servicePrice}>{formatRupee(service.price)}</Text>
+    <Ionicons name="chevron-forward" size={18} color={theme.text} />
+  </View>
+</TouchableOpacity>
             ))}
           </View>
         )}
@@ -501,7 +490,7 @@ export const ServicesScreen = () => {
       {/* MODAL 1: NEW / EDIT CATEGORY MODAL                           */}
       {/* ============================================================ */}
       <Modal visible={isCategoryModalOpen} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.modalCard}>
             {/* Modal Header */}
             <View style={styles.modalHeaderRow}>
@@ -522,16 +511,16 @@ export const ServicesScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }}>
+            <ScrollView ref={categoryForm} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 520, flexShrink: 1 }}>
               {/* Category Name */}
               <View style={styles.inputHeaderRow}>
                 <Text style={styles.inputLabel}>CATEGORY NAME</Text>
                 <Text style={styles.charCounter}>{catName.length}/30</Text>
               </View>
-              <TextInput
+              <TextInput onFocus={event => revealField(categoryForm, event.nativeEvent.target)}
                 style={styles.modalInput}
                 placeholder="e.g. Bridal Packages"
-                placeholderTextColor={theme.textMuted}
+                placeholderTextColor={ph}
                 value={catName}
                 onChangeText={(t) => setCatName(t.slice(0, 30))}
                 maxLength={30}
@@ -542,10 +531,10 @@ export const ServicesScreen = () => {
                 <Text style={styles.inputLabel}>SHORT DESCRIPTION</Text>
                 <Text style={styles.optionalBadge}>optional</Text>
               </View>
-              <TextInput
+              <TextInput onFocus={event => revealField(categoryForm, event.nativeEvent.target)}
                 style={[styles.modalInput, { height: 70, textAlignVertical: 'top' }]}
                 placeholder="What treatments does this category include?"
-                placeholderTextColor={theme.textMuted}
+                placeholderTextColor={ph}
                 multiline
                 value={catDesc}
                 onChangeText={setCatDesc}
@@ -558,39 +547,26 @@ export const ServicesScreen = () => {
               </View>
               <View style={styles.photoUploadRow}>
                 <View style={styles.photoPreviewBox}>
-                  <Ionicons name="image-outline" size={24} color={theme.textMuted} />
+                  {categoryPhoto ? (
+                    <Image source={{ uri: categoryPhoto }} style={{ width: 68, height: 68, borderRadius: radius.md }} />
+                  ) : (
+                    <Ionicons name="image-outline" size={24} color={theme.textMuted} />
+                  )}
                 </View>
                 <View style={{ flex: 1, marginLeft: spacing.md }}>
-                  <TouchableOpacity style={styles.uploadBtn} activeOpacity={0.8}>
-                    <Text style={styles.uploadBtnText}>Upload photo</Text>
-                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.uploadBtnWrap} activeOpacity={0.8} onPress={pickCategoryPhoto}>
+  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.uploadBtn}>
+    <Text style={styles.uploadBtnText}>Upload photo</Text>
+  </LinearGradient>
+</TouchableOpacity>
                   <Text style={styles.photoHelpText}>
-                    JPG or PNG. Without a photo the card uses the colour below.
+                    Choose a photo from your device.
                   </Text>
                 </View>
               </View>
 
               {/* Icon Selector */}
-              <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>ICON</Text>
-              <View style={styles.iconSelectionRow}>
-                {CATEGORY_ICONS.map((iconName, index) => (
-                  <TouchableOpacity
-                    key={iconName}
-                    style={[
-                      styles.iconSelectCircle,
-                      selectedIconIndex === index && styles.iconSelectCircleActive,
-                    ]}
-                    onPress={() => setSelectedIconIndex(index)}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons
-                      name={iconName}
-                      size={18}
-                      color={selectedIconIndex === index ? theme.text : theme.accent}
-                    />
-                  </TouchableOpacity>
-                ))}
-              </View>
+              
 
               {/* Card Colour Selector */}
               <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>CARD COLOUR</Text>
@@ -623,43 +599,36 @@ export const ServicesScreen = () => {
                   <Text style={styles.btnSecondaryText}>Cancel</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={styles.btnPrimaryOuter}
-                  onPress={handleSaveCategory}
-                  activeOpacity={0.8}
-                >
-                  <LinearGradient
-                    colors={SEGMENT_GRADIENT}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={styles.btnPrimary}
-                  >
-                    <Text style={styles.btnPrimaryText}>
-                      {editingCategory ? 'Save changes' : 'Add category'}
-                    </Text>
-                  </LinearGradient>
-                </TouchableOpacity>
+                <TouchableOpacity style={styles.btnPrimaryOuter} onPress={handleSaveCategory} activeOpacity={0.8}>
+  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.btnPrimary}>
+    <Text style={styles.btnPrimaryText}>{editingCategory ? 'Save changes' : 'Add category'}</Text>
+  </LinearGradient>
+</TouchableOpacity>
               </View>
 
               {/* Delete Option if Editing */}
               {editingCategory && (
                 <TouchableOpacity
-                  style={styles.deleteLink}
+                  style={[styles.btnPrimaryOuter, styles.deleteButton]}
                   onPress={() => handleDeleteCategory(editingCategory.id)}
+                  accessibilityRole="button"
+                  activeOpacity={0.8}
                 >
-                  <Text style={styles.deleteLinkText}>Delete this category</Text>
+                  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.btnPrimary}>
+                    <Text style={styles.btnPrimaryText}>Delete this category</Text>
+                  </LinearGradient>
                 </TouchableOpacity>
               )}
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* ============================================================ */}
       {/* MODAL 2: NEW / EDIT SERVICE MODAL                            */}
       {/* ============================================================ */}
       <Modal visible={isServiceModalOpen} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
               <View>
@@ -679,9 +648,9 @@ export const ServicesScreen = () => {
               </TouchableOpacity>
             </View>
 
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }}>
+            <ScrollView ref={serviceForm} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ maxHeight: 520, flexShrink: 1 }}>
               <Text style={styles.inputLabel}>SERVICE NAME</Text>
-              <TextInput
+              <TextInput onFocus={event => revealField(serviceForm, event.nativeEvent.target)}
                 style={styles.modalInput}
                 placeholder="e.g. Signature Balayage"
                 placeholderTextColor={theme.textMuted}
@@ -690,32 +659,33 @@ export const ServicesScreen = () => {
               />
 
               <Text style={styles.inputLabel}>CATEGORY</Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
-                {categories.map((cat) => (
-                  <TouchableOpacity
-                    key={cat.id}
-                    style={[
-                      styles.categoryChoicePill,
-                      serviceCategory.toLowerCase() === cat.name.toLowerCase() && styles.categoryChoicePillActive,
-                    ]}
-                    onPress={() => setServiceCategory(cat.name)}
-                  >
-                    <Text
-                      style={[
-                        styles.categoryChoicePillText,
-                        serviceCategory.toLowerCase() === cat.name.toLowerCase() && styles.categoryChoicePillTextActive,
-                      ]}
-                    >
-                      {cat.name}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
+              <View style={styles.filterWrap}>
+  {[{ id: 'all', name: 'All', label: `All (${services.length})` },
+    ...categories.map((cat) => {
+      const n = services.filter((s) => s.category.toLowerCase() === cat.name.toLowerCase()).length;
+      return { id: cat.id, name: cat.name, label: `${cat.name} (${n > 0 ? n : cat.serviceCount})` };
+    })].map((f) => {
+    const on = f.name === 'All'
+      ? !selectedCategoryFilter || selectedCategoryFilter === 'All'
+      : selectedCategoryFilter?.toLowerCase() === f.name.toLowerCase();
+    return (
+      <TouchableOpacity
+        key={f.id}
+        style={[styles.filterPill, on && styles.filterPillActive]}
+        onPress={() => setSelectedCategoryFilter(f.name)}
+        activeOpacity={0.8}
+      >
+        {on && <FilterFill />}
+        <Text style={[styles.filterPillText, on && styles.filterPillTextActive]}>{f.label}</Text>
+      </TouchableOpacity>
+    );
+  })}
+</View>
 
               <View style={styles.twoColumnRow}>
                 <View style={{ flex: 1, marginRight: spacing.sm }}>
                   <Text style={styles.inputLabel}>DURATION</Text>
-                  <TextInput
+                  <TextInput onFocus={event => revealField(serviceForm, event.nativeEvent.target)}
                     style={styles.modalInput}
                     placeholder="e.g. 1h"
                     placeholderTextColor={theme.textMuted}
@@ -726,7 +696,7 @@ export const ServicesScreen = () => {
 
                 <View style={{ flex: 1, marginLeft: spacing.sm }}>
                   <Text style={styles.inputLabel}>PRICE (₹)</Text>
-                  <TextInput
+                  <TextInput onFocus={event => revealField(serviceForm, event.nativeEvent.target)}
                     style={styles.modalInput}
                     placeholder="e.g. 2500"
                     placeholderTextColor={theme.textMuted}
@@ -753,7 +723,7 @@ export const ServicesScreen = () => {
               </View>
 
               <Text style={styles.inputLabel}>DESCRIPTION</Text>
-              <TextInput
+              <TextInput onFocus={event => revealField(serviceForm, event.nativeEvent.target)}
                 style={[styles.modalInput, { height: 60 }]}
                 placeholder="What does this service include?"
                 placeholderTextColor={theme.textMuted}
@@ -769,7 +739,7 @@ export const ServicesScreen = () => {
                   value={isPopular}
                   onValueChange={setIsPopular}
                   trackColor={{ false: theme.divider, true: theme.accent }}
-                  thumbColor={colors.white}
+                  thumbColor={theme.mode === 'dark' ? '#000000' : colors.white}
                 />
               </View>
 
@@ -791,38 +761,39 @@ export const ServicesScreen = () => {
                   onPress={handleSaveService}
                   activeOpacity={0.8}
                 >
-                  <LinearGradient
-                    colors={SEGMENT_GRADIENT}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    style={styles.btnPrimary}
-                  >
-                    <Text style={styles.btnPrimaryText}>
-                      {editingService ? 'Save changes' : 'Add service'}
-                    </Text>
-                  </LinearGradient>
+                  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.btnPrimary}>
+  <Text style={styles.btnPrimaryText}>{editingService ? 'Save changes' : 'Add service'}</Text>
+</LinearGradient>
                 </TouchableOpacity>
               </View>
 
               {/* Delete Service Option if Editing */}
               {editingService && (
                 <TouchableOpacity
-                  style={styles.deleteLink}
+                  style={[styles.btnPrimaryOuter, styles.deleteButton]}
                   onPress={() => handleDeleteService(editingService.id)}
+                  accessibilityRole="button"
+                  activeOpacity={0.8}
                 >
-                  <Text style={styles.deleteLinkText}>Delete this service</Text>
+                  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.btnPrimary}>
+                    <Text style={styles.btnPrimaryText}>Delete this service</Text>
+                  </LinearGradient>
                 </TouchableOpacity>
               )}
             </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
 };
 
-const makeStyles = (theme: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (theme: AppTheme) => { 
+  const rose = theme.mode === 'color' ? brand.rose : theme.textMuted;
+  const border = theme.mode === 'color' ? brand.purple : theme.outline;
+  const onGrad = theme.mode === 'dark' ? '#000000' : '#FFFFFF';
+  return StyleSheet.create({
+    toggleWrap: { marginTop: spacing.md, marginBottom: spacing.md },
     screen: {
       flex: 1,
       backgroundColor: theme.bg,
@@ -878,12 +849,7 @@ const makeStyles = (theme: AppTheme) =>
       paddingVertical: 8,
       borderRadius: radius.pill,
     },
-    addBtnText: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: '#FFFFFF',
-      letterSpacing: 0.2,
-    },
+    addBtnText: { fontSize: 13, fontWeight: '700', color: onGrad, letterSpacing: 0.2 },
     headerSection: {
       marginTop: spacing.xs,
       marginBottom: spacing.md,
@@ -934,6 +900,7 @@ const makeStyles = (theme: AppTheme) =>
       alignItems: 'flex-end',
       marginBottom: spacing.md,
     },
+    
     headerRightGroup: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -955,105 +922,40 @@ const makeStyles = (theme: AppTheme) =>
       paddingVertical: 6,
       borderRadius: radius.pill,
     },
-    addCategoryHeaderText: {
-      fontSize: 11,
-      fontWeight: '700',
-      color: '#FFFFFF',
-    },
-    subCaption: {
-      ...typography.captionTracked,
-      fontSize: 10,
-      color: theme.textMuted,
-      marginBottom: 2,
-    },
-    subTitle: {
-      ...typography.serifH2,
-      fontSize: 18,
-      color: theme.text,
-    },
-    countBadge: {
-      fontSize: 12,
-      color: theme.accent,
-      fontWeight: '600',
-    },
+    addCategoryHeaderText: { fontSize: 11, fontWeight: '700', color: onGrad },
+    subCaption: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: theme.text, marginBottom: 2 },
+subTitle: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34 },
     categoryGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
     },
-    categoryCard: {
-      width: '48%',
-      height: 180,
-      borderRadius: radius.card,
-      overflow: 'hidden',
-      marginBottom: spacing.md,
-      backgroundColor: theme.surface,
-    },
+    categoryCard: { width: '48%', height: 200, borderRadius: 28, overflow: 'hidden', marginBottom: 12, backgroundColor: theme.surface },
     categoryImage: {
       width: '100%',
       height: '100%',
       position: 'absolute',
     },
-    categoryOverlay: {
-      flex: 1,
-      backgroundColor: 'rgba(43, 10, 59, 0.42)',
-      padding: spacing.md,
-      justifyContent: 'space-between',
-    },
-    categoryHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-    },
-    actionIconCircle: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      backgroundColor: 'rgba(255,255,255,0.92)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      shadowColor: '#000',
-      shadowOpacity: 0.15,
-      shadowOffset: { width: 0, height: 1 },
-      shadowRadius: 2,
-      elevation: 2,
-    },
-    categoryName: {
-      fontSize: 17,
-      fontWeight: '700',
-      color: colors.white,
-      marginBottom: 2,
-      textShadowColor: 'rgba(0, 0, 0, 0.4)',
-      textShadowOffset: { width: 0, height: 1 },
-      textShadowRadius: 3,
-    },
-    categoryServicesText: {
-      fontSize: 11,
-      color: 'rgba(255,255,255,0.85)',
-      fontWeight: '500',
-    },
-    searchRow: {
+    categoryOverlay: { flex: 1, padding: 12, justifyContent: 'space-between', backgroundColor: 'rgba(46, 42, 40, 0.30)' },
+    categoryHeader: { flexDirection: 'row', justifyContent: 'flex-end', gap: 6 },
+actionIconCircle: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', justifyContent: 'center', alignItems: 'center' },
+categoryName: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 30, color: '#FFFFFF', textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 3 },
+categoryServicesText: { fontFamily: fonts.sans, fontSize: 11, color: 'rgba(255,255,255,0.9)' },
+searchRow: {
       flexDirection: 'row',
       alignItems: 'center',
       marginBottom: spacing.md,
     },
-    searchBar: {
-      flex: 1,
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: theme.surface,
-      paddingHorizontal: spacing.md,
-      height: 44,
-      borderRadius: radius.pill,
-      marginRight: spacing.sm,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    searchInput: {
-      flex: 1,
-      marginLeft: spacing.sm,
-      fontSize: 13,
-      color: theme.text,
-    },
+    searchBar: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, height: 42, paddingHorizontal: 14, borderRadius: 14, backgroundColor: theme.card, boxShadow: '0px 6px 16px rgba(104, 51, 124, 0.12)' },
+searchInput: { flex: 1, fontFamily: fonts.sans, fontSize: 14, color: theme.mode === 'light' ? '#000000' : theme.text },
+    filterDropdown: { borderRadius: 16, overflow: 'hidden', backgroundColor: theme.surface, boxShadow: '0px 12px 28px rgba(43, 10, 59, 0.28)', marginBottom: spacing.md },
+    filterDropdownScroll: { maxHeight: 240 },
+    filterOption: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 16 },
+    filterOptionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.divider },
+    filterOptionSelected: { backgroundColor: theme.accentSoft },
+    filterOptionText: { flexShrink: 1, fontFamily: fonts.sansMedium, fontSize: 14, color: theme.text },
+    filterOptionTextSelected: { color: theme.accent },
+    filterEmpty: { padding: 14, fontFamily: fonts.sans, fontSize: 13, color: theme.textMuted },
     addButtonOuter: {
       borderRadius: 22,
       overflow: 'hidden',
@@ -1070,102 +972,28 @@ const makeStyles = (theme: AppTheme) =>
       justifyContent: 'center',
       alignItems: 'center',
     },
-    filterScroll: {
-      paddingBottom: spacing.sm,
-      gap: 8,
-    },
-    filterPill: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: 7,
-      borderRadius: radius.pill,
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.divider,
-      marginRight: spacing.xs,
-    },
-    filterPillActive: {
-      backgroundColor: theme.accent,
-      borderColor: theme.accent,
-    },
-    filterPillText: {
-      fontSize: 12,
-      fontWeight: '600',
-      color: theme.text,
-    },
-    filterPillTextActive: {
-      color: colors.white,
-    },
-    countRow: {
-      marginBottom: spacing.sm,
-      marginTop: 2,
-    },
-    showingText: {
-      fontSize: 12,
-      color: theme.textMuted,
-    },
-    serviceRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: theme.surface,
-      padding: spacing.md,
-      borderRadius: radius.card,
-      marginBottom: spacing.sm,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    serviceAvatar: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      backgroundColor: theme.accentSoft,
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: spacing.md,
-    },
-    serviceAvatarText: {
-      fontSize: 15,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    serviceInfo: {
-      flex: 1,
-    },
-    serviceName: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-      marginBottom: 2,
-    },
+    filterWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: spacing.sm },
+filterPill: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: theme.card, borderWidth: 1, borderColor: border, overflow: 'hidden' },
+filterPillActive: { borderColor: 'transparent' },
+filterPillText: { fontFamily: fonts.sansMedium, fontSize: 12, color: rose },
+filterPillTextActive: { fontFamily: fonts.sansBold, fontSize: 12, color: onGrad },
+countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginVertical: spacing.sm },
+showingText: { fontFamily: fonts.sans, fontSize: 12, color: theme.text },
+
+serviceRow: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, marginBottom: 14, borderRadius: 24, backgroundColor: theme.surface, boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.28)' },
+serviceAvatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+serviceAvatarText: { fontFamily: fonts.sansBold, fontSize: 18, color: onGrad },
+serviceInfo: { flex: 1, gap: 2 },
+serviceName: { fontFamily: fonts.heading, fontSize: 20, color: theme.text },
     serviceMetaRow: {
       flexDirection: 'row',
       alignItems: 'center',
     },
-    serviceCategoryText: {
-      fontSize: 12,
-      color: theme.textMuted,
-    },
-    popularBadge: {
-      backgroundColor: theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : '#F3E8DC',
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: radius.pill,
-      marginLeft: spacing.xs,
-    },
-    popularBadgeText: {
-      fontSize: 10,
-      fontWeight: '600',
-      color: theme.mode === 'dark' ? theme.text : '#8A583B',
-    },
-    servicePriceBlock: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
-    servicePrice: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-    },
+    serviceCategoryText: { fontFamily: fonts.sans, fontSize: 12, color: rose },
+popularBadge: { alignSelf: 'flex-start', backgroundColor: '#3E8E6B22', paddingHorizontal: 7, paddingVertical: 2, borderRadius: 5 },
+popularBadgeText: { fontFamily: fonts.sansBold, fontSize: 8, letterSpacing: 1.2, color: '#2F7A58' },
+servicePriceBlock: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+servicePrice: { fontFamily: fonts.heading, fontSize: 17, color: theme.text },
     editActionDots: {
       padding: 4,
     },
@@ -1174,71 +1002,26 @@ const makeStyles = (theme: AppTheme) =>
       backgroundColor: 'rgba(0,0,0,0.5)',
       justifyContent: 'flex-end',
     },
-    modalCard: {
-      backgroundColor: theme.surface,
-      borderTopLeftRadius: 30,
-      borderTopRightRadius: 30,
-      paddingHorizontal: spacing.xl,
-      paddingTop: spacing.lg,
-      paddingBottom: Platform.OS === 'ios' ? 36 : spacing.xl,
-      maxHeight: '90%',
-    },
+    modalCard: { backgroundColor: theme.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: Platform.OS === 'ios' ? 36 : spacing.xl, maxHeight: '90%' },
     modalHeaderRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
       marginBottom: spacing.md,
     },
-    modalEyebrow: {
-      ...typography.captionTracked,
-      fontSize: 10,
-      color: theme.textMuted,
-      marginBottom: 2,
-    },
-    modalTitle: {
-      ...typography.serifH2,
-      fontSize: 22,
-      color: theme.text,
-    },
-    modalCloseCircle: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: theme.mode === 'dark' ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
+    modalEyebrow: { ...typography.captionTracked, fontSize: 10, color: theme.text, marginBottom: 2 },
+modalTitle: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36, color: theme.mode === 'color' ? brand.rose : theme.text },
+modalCloseCircle: { width: 36, height: 36, borderRadius: 18, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center' },
     inputHeaderRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: 4,
     },
-    inputLabel: {
-      ...typography.captionTracked,
-      fontSize: 10,
-      color: theme.textMuted,
-    },
-    charCounter: {
-      fontSize: 10,
-      color: theme.textMuted,
-    },
-    optionalBadge: {
-      fontSize: 10,
-      fontStyle: 'italic',
-      color: theme.textMuted,
-    },
-    modalInput: {
-      backgroundColor: theme.bg,
-      borderRadius: radius.input,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      fontSize: 14,
-      color: theme.text,
-      marginBottom: spacing.md,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
+    inputLabel: { ...typography.captionTracked, fontSize: 10, color: theme.text, marginBottom: 6 },
+charCounter: { fontSize: 10, color: rose },
+optionalBadge: { fontSize: 10, fontStyle: 'italic', color: rose },
+modalInput: { backgroundColor: theme.card, borderRadius: 14, paddingHorizontal: spacing.md, paddingVertical: 10, fontSize: 12, color: theme.text, marginBottom: spacing.md, borderWidth: 1, borderColor: border },
     photoUploadRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -1255,43 +1038,17 @@ const makeStyles = (theme: AppTheme) =>
       justifyContent: 'center',
       alignItems: 'center',
     },
-    uploadBtn: {
-      backgroundColor: theme.accent,
-      paddingHorizontal: spacing.md,
-      paddingVertical: 7,
-      borderRadius: radius.pill,
-      alignSelf: 'flex-start',
-      marginBottom: 4,
-    },
-    uploadBtnText: {
-      color: colors.white,
-      fontSize: 12,
-      fontWeight: '700',
-    },
-    photoHelpText: {
-      fontSize: 10,
-      color: theme.textMuted,
-      lineHeight: 14,
-    },
+    uploadBtnWrap: { alignSelf: 'flex-start', borderRadius: 20, overflow: 'hidden' },
+    uploadBtn: { paddingHorizontal: 18, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
+uploadBtnText: { color: onGrad, fontSize: 12, fontWeight: '700' },
+photoHelpText: { fontSize: 10, color: rose, lineHeight: 14 },
     iconSelectionRow: {
       flexDirection: 'row',
       gap: 12,
       marginBottom: spacing.md,
     },
-    iconSelectCircle: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
-      backgroundColor: theme.bg,
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderWidth: 1.5,
-      borderColor: 'transparent',
-    },
-    iconSelectCircleActive: {
-      borderColor: theme.accent,
-      backgroundColor: theme.surface,
-    },
+    iconSelectCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: 'transparent' },
+iconSelectCircleActive: { borderColor: border },
     colorSelectionRow: {
       flexDirection: 'row',
       gap: 10,
@@ -1306,9 +1063,7 @@ const makeStyles = (theme: AppTheme) =>
       justifyContent: 'center',
       alignItems: 'center',
     },
-    colorSwatchRingActive: {
-      borderColor: theme.accent,
-    },
+    colorSwatchRingActive: { borderColor: border },
     colorSwatchDot: {
       width: 26,
       height: 26,
@@ -1320,20 +1075,8 @@ const makeStyles = (theme: AppTheme) =>
       marginTop: spacing.sm,
       gap: 12,
     },
-    btnSecondary: {
-      flex: 1,
-      paddingVertical: 14,
-      borderRadius: radius.pill,
-      backgroundColor: theme.surface,
-      borderWidth: 1.5,
-      borderColor: theme.accent,
-      alignItems: 'center',
-    },
-    btnSecondaryText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.accent,
-    },
+    btnSecondary: { flex: 1, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: theme.bg, borderWidth: 1, borderColor: border, alignItems: 'center' },
+btnSecondaryText: { fontSize: 13, fontWeight: '700', color: theme.text },
     btnPrimaryOuter: {
       flex: 1,
       borderRadius: radius.pill,
@@ -1350,21 +1093,8 @@ const makeStyles = (theme: AppTheme) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    btnPrimaryText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: colors.white,
-    },
-    deleteLink: {
-      marginTop: spacing.md,
-      alignItems: 'center',
-      paddingVertical: spacing.xs,
-    },
-    deleteLinkText: {
-      fontSize: 12,
-      color: colors.danger,
-      fontWeight: '600',
-    },
+    btnPrimaryText: { fontSize: 14, fontWeight: '700', color: onGrad },
+    deleteButton: { flex: 0, marginTop: spacing.md },
     categoryChoicePill: {
       paddingHorizontal: spacing.md,
       paddingVertical: 6,
@@ -1413,9 +1143,7 @@ const makeStyles = (theme: AppTheme) =>
       color: theme.text,
       fontWeight: '600',
     },
-    chipTextActive: {
-      color: colors.white,
-    },
+    chipTextActive: { color: onGrad },
     toggleRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -1429,3 +1157,4 @@ const makeStyles = (theme: AppTheme) =>
       color: theme.text,
     },
   });
+};

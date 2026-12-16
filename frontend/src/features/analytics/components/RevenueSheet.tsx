@@ -68,7 +68,7 @@ function EditRow({ s, label, note, text, onChange, hint, divider }: {
   );
 }
 
-// Popup for the Gross Revenue tile: the four figures behind it. Retail and refunds can be edited.
+// Popup for the Net Revenue tile: the four figures behind it. Retail and refunds can be edited.
 export function RevenueSheet({ visible, data, onClose, onSave }: Props) {
   const t = useTheme();
   const s = useMemo(() => makeStyles(t), [t]);
@@ -103,7 +103,7 @@ export function RevenueSheet({ visible, data, onClose, onSave }: Props) {
         </LinearGradient>
         <View style={s.headerText}>
           <Text style={[s.eyebrow, { color: rose }]}>FINANCIAL PULSE</Text>
-          <Text style={s.title} numberOfLines={1}>Gross revenue</Text>
+          <Text style={s.title}>Net Revenue</Text>
           <Text style={[s.sub, { color: rose }]}>Revenue breakdown</Text>
         </View>
         <PressableScale accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.close}>
@@ -122,10 +122,10 @@ export function RevenueSheet({ visible, data, onClose, onSave }: Props) {
           <EditRow s={s} divider label="Refunds" note="Editable" text={refunds} onChange={setRefunds} hint={rose} />
         </Section>
 
-        <Section s={s} title="GROSS REVENUE" tinted>
+        <Section s={s} title="NET REVENUE" tinted>
           <Text style={s.net}>{formatRupee(net)}</Text>
           <Text style={s.note}>Service revenue + Retail revenue − Discounts − Refunds</Text>
-          <Text style={s.note}>Retail and refunds update the Gross Revenue tile when you save.</Text>
+          <Text style={s.note}>Retail and refunds update the Net Revenue tile when you save.</Text>
         </Section>
 
         {error !== '' && <Text style={s.error}>{error}</Text>}

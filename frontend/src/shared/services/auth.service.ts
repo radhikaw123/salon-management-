@@ -24,7 +24,9 @@ export interface LoginData {
 async function saveSession(body: { data: { accessToken: string; refreshToken: string } }) {
   await SecureStore.setItemAsync('accessToken', body.data.accessToken);
   await SecureStore.setItemAsync('refreshToken', body.data.refreshToken);
-  await fetchProfile().catch(() => {}); // remember who just logged in
+  void fetchProfile().catch((error: unknown) => {
+    if (__DEV__) console.warn('[auth] profile refresh after login failed:', error);
+  });
 }
 
 export async function clearSession() {
@@ -40,7 +42,7 @@ export const signup = async (data: SignupData) => {
 };
 
 export const login = async (data: LoginData) => {
-  const response = await api.post('/auth/login', data);
+  const response = await api.post('/auth/login', data, { timeout: 60000 });
   await saveSession(response.data);
   return response.data;
 };
