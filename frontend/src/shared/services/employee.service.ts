@@ -36,3 +36,7 @@ export const createEmployee = async (input: EmployeeInput): Promise<Employee> =>
 
 export const updateEmployee = async (id: string, input: Partial<EmployeeInput>): Promise<Employee> =>
   (await api.patch(`/employees/${id}`, input)).data.data.employee;
+
+export const deleteEmployee = async (id: string) => {
+  await api.delete(`/employees/${id}`);
+};

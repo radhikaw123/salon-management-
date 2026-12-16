@@ -11,6 +11,7 @@
     },
     "preview": {
       "distribution": "internal",
+      "environment": "preview",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://salon-management-nay3.onrender.com/v1"
       },

@@ -13,7 +13,7 @@ import { formatFullDate } from '@/features/staff/format';
 import { formatRupee } from '../../../shared/api/mockData';
 import { STAFF_PAYOUTS, daysBetween, payoutFor } from '../payout';
 
-export type PayoutRequest = { who: string; from: Date; to: Date };
+export type PayoutRequest = { who: string; from: Date; to: Date; paidDays: number };
 
 type Props = {
   visible: boolean;
@@ -39,6 +39,8 @@ export function PayoutSheet({ visible, onClose, onGenerate }: Props) {
   const [from, setFrom] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
   const [to, setTo] = useState(today);
   const [active, setActive] = useState<'from' | 'to'>('from');
+  const [holidays, setHolidays] = useState(0);
+  const [halfDays, setHalfDays] = useState(0);
 
   useEffect(() => {
     if (!visible) return;
@@ -47,6 +49,8 @@ export function PayoutSheet({ visible, onClose, onGenerate }: Props) {
     setFrom(new Date(now.getFullYear(), now.getMonth(), 1));
     setTo(now);
     setActive('from');
+    setHolidays(0);
+    setHalfDays(0);
   }, [visible]);
 
   const pick = (d: Date) => {
@@ -62,8 +66,10 @@ export function PayoutSheet({ visible, onClose, onGenerate }: Props) {
   };
 
   const days = daysBetween(from, to);
+  const validCounts = holidays + halfDays <= days;
+  const paidDays = Math.max(0, days - holidays - halfDays / 2);
   const people = STAFF_PAYOUTS.filter((p) => who === 'all' || p.name === who);
-  const payment = people.reduce((n, p) => n + payoutFor(p, days), 0);
+  const payment = validCounts ? people.reduce((n, p) => n + payoutFor(p, paidDays), 0) : null;
 
   const Section = ({ title, tinted, children }: { title: string; tinted?: boolean; children: React.ReactNode }) => (
     <View style={[styles.section, tinted && styles.sectionTinted]}>
@@ -130,13 +136,33 @@ export function PayoutSheet({ visible, onClose, onGenerate }: Props) {
             rangeStart={from}
             rangeEnd={to}
           />
+          <View style={styles.adjustmentRow}>
+            {([
+              { label: 'Holidays', count: holidays, setCount: setHolidays },
+              { label: 'Half days', count: halfDays, setCount: setHalfDays },
+            ]).map(({ label, count, setCount }) => (
+              <View key={label} style={styles.field}>
+                <Text style={styles.fieldLabel}>{label}</Text>
+                <View style={styles.stepper}>
+                  <PressableScale accessibilityRole="button" accessibilityLabel={`Remove one: ${label}`} accessibilityState={{ disabled: count === 0 }} disabled={count === 0} onPress={() => setCount((n) => Math.max(0, n - 1))} style={styles.stepButton}>
+                    <Feather name="minus" size={16} color={count === 0 ? t.textMuted : t.accent} />
+                  </PressableScale>
+                  <Text style={styles.stepCount}>{count}</Text>
+                  <PressableScale accessibilityRole="button" accessibilityLabel={`Add one: ${label}`} accessibilityState={{ disabled: holidays + halfDays >= days }} disabled={holidays + halfDays >= days} onPress={() => setCount((n) => n + 1)} style={styles.stepButton}>
+                    <Feather name="plus" size={16} color={holidays + halfDays >= days ? t.textMuted : t.accent} />
+                  </PressableScale>
+                </View>
+              </View>
+            ))}
+          </View>
         </Section>
 
         <Section title="PAYMENT" tinted>
-          <Text style={styles.payment}>{formatRupee(payment)}</Text>
+          <Text style={styles.payment}>{payment === null ? '—' : formatRupee(payment)}</Text>
           <Text style={[styles.note, { color: rose }]}>
-            Calculated for {days} {days === 1 ? 'day' : 'days'} ·{' '}
-            {who === 'all' ? `${people.length} employees` : who}
+            {validCounts
+              ? `${days} calendar days − ${holidays} holidays − ${halfDays} × 0.5 = ${paidDays} paid ${paidDays === 1 ? 'day' : 'days'}`
+              : 'Reduce holidays or half days to fit the selected date range.'}
           </Text>
         </Section>
       </ScrollView>
@@ -145,7 +171,8 @@ export function PayoutSheet({ visible, onClose, onGenerate }: Props) {
         <GradientButton
           title="Generate"
           onPress={() => {
-            onGenerate({ who, from, to });
+            if (!validCounts) return;
+            onGenerate({ who, from, to, paidDays });
             onClose();
           }}
           invertInDark={true}
@@ -181,6 +208,10 @@ const makeStyles = (t: AppTheme) => {
     sectionTitle: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.8, color: t.text },
     row: { flexDirection: 'row' },
     gap: { width: 10 },
+    adjustmentRow: { flexDirection: 'row', gap: 10 },
+    stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    stepButton: { minWidth: 30, height: 44, alignItems: 'center', justifyContent: 'center' },
+    stepCount: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
     field: { flex: 1, padding: 12, borderRadius: 16, backgroundColor: t.card, borderWidth: 1.5, borderColor: 'transparent' },
     fieldOn: { borderColor: color ? brand.purple : t.accent },
     fieldLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: t.textMuted },

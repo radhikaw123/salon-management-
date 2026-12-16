@@ -1,27 +1,21 @@
 import React, { useState, useMemo } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  StatusBar,
-} from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
-import { colors, gradients, spacing, radius, typography, useTheme, type AppTheme } from '../../../shared/theme';
-import {
-  mockStaffBookingsMap,
-  StaffBookingItem,
-  formatRupee,
-} from '../../../shared/api/mockData';
+import { colors, brand, fonts, spacing, radius, useTheme, type AppTheme } from '../../../shared/theme';
+import { GradientText } from '../../../shared/components/GradientText';
+import { mockStaffBookingsMap, StaffBookingItem, formatRupee } from '../../../shared/api/mockData';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'StaffBookingsDetail'>;
-
 type StatusFilter = 'All' | 'Completed' | 'In Progress' | 'Upcoming';
+
+const initialsOf = (name: string) => {
+  const p = name.trim().split(' ').filter(Boolean);
+  return (p.length > 1 ? p[0][0] + p[1][0] : name.slice(0, 2)).toUpperCase();
+};
 
 export const StaffBookingsDetailScreen: React.FC<Props> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
@@ -29,14 +23,20 @@ export const StaffBookingsDetailScreen: React.FC<Props> = ({ navigation, route }
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
 
+  const dark = theme.mode === 'dark';
+  const rose = theme.mode === 'color' ? brand.rose : theme.textMuted;
+  const onGrad = dark ? '#000000' : '#FFFFFF';
+  const grad = (theme.mode === 'color'
+    ? ['#C27D88', '#6b4a3a', '#B56B78']
+    : dark ? ['#FFFFFF', '#FFFFFF'] : theme.buttonGradient) as unknown as readonly [string, string, ...string[]];
+  const GradFill = () => (
+    <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+  );
+
   const [activeFilter, setActiveFilter] = useState<StatusFilter>('All');
 
-  // Retrieve bookings for this staff member (or default sample bookings if new)
   const allBookings: StaffBookingItem[] = useMemo(() => {
-    if (mockStaffBookingsMap[staffId]) {
-      return mockStaffBookingsMap[staffId];
-    }
-    // Fallback bookings for new or unmapped staff members
+    if (mockStaffBookingsMap[staffId]) return mockStaffBookingsMap[staffId];
     return [
       { id: 'b_f1', clientName: 'Sophia Miller', serviceName: 'Classic Haircut & Blowdry', time: '10:00 AM', duration: '45m', price: 1200, status: 'Completed' },
       { id: 'b_f2', clientName: 'Zara Khan', serviceName: 'Global Gloss & Refresh', time: '01:30 PM', duration: '1h 30m', price: 3200, status: 'In Progress' },
@@ -44,99 +44,84 @@ export const StaffBookingsDetailScreen: React.FC<Props> = ({ navigation, route }
     ];
   }, [staffId]);
 
-  // Filter bookings
-  const filteredBookings = useMemo(() => {
-    if (activeFilter === 'All') return allBookings;
-    return allBookings.filter((b) => b.status === activeFilter);
-  }, [allBookings, activeFilter]);
+  const filteredBookings = useMemo(
+    () => (activeFilter === 'All' ? allBookings : allBookings.filter((b) => b.status === activeFilter)),
+    [allBookings, activeFilter],
+  );
+  const totalRevenue = useMemo(() => allBookings.reduce((sum, b) => sum + b.price, 0), [allBookings]);
 
-  // Total earnings calculated from completed & in-progress
-  const totalRevenue = useMemo(() => {
-    return allBookings.reduce((sum, b) => sum + b.price, 0);
-  }, [allBookings]);
+  const statusStyle = (s: StaffBookingItem['status']) =>
+    s === 'Completed'
+      ? { bg: 'rgba(62,142,107,0.16)', fg: '#2F7A58' }
+      : s === 'In Progress'
+      ? { bg: 'rgba(182,89,91,0.16)', fg: '#B6595B' }
+      : { bg: theme.accentSoft, fg: theme.textMuted };
 
   return (
     <View style={styles.screen}>
       <StatusBar barStyle={theme.statusBar} />
 
-      {/* Top Navigation Bar with Back Button */}
+      {/* Top bar */}
       <View style={[styles.topBar, { paddingTop: Math.max(insets.top, 20) + spacing.xs }]}>
-        <TouchableOpacity
-          style={styles.backButtonCircle}
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.8}
-        >
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.8}>
           <Ionicons name="chevron-back" size={20} color={theme.text} />
         </TouchableOpacity>
-
-        <View style={styles.navTitleContainer}>
-          <Text style={styles.navEyebrow}>STAFF SCHEDULE & CLIENTS</Text>
-          <Text style={styles.navTitle}>{staffName}</Text>
+        <View style={styles.titleBox}>
+          <Text style={styles.eyebrow}>EMPLOYEE ACCESS</Text>
+          <GradientText colors={theme.headingGradient} style={styles.title}>{staffName}</GradientText>
         </View>
-
-        <View style={styles.topRightPill}>
-          <Text style={styles.topRightPillText}>{totalBookings || allBookings.length} bookings</Text>
+        <View style={styles.countPill}>
+          <Text style={styles.countPillText}>{totalBookings || allBookings.length} bookings</Text>
         </View>
       </View>
 
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
-      >
-        {/* 1. Staff Profile Luxury Hero Card */}
-        <LinearGradient
-          colors={gradients.hero}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.profileHeroCard}
-        >
-          <View style={styles.profileHeroRow}>
-            {/* Initials Avatar Box */}
-            <View style={styles.avatarCircleLarge}>
-              <Text style={styles.avatarInitialsText}>{initials || staffName.slice(0, 2).toUpperCase()}</Text>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* Hero card */}
+        <LinearGradient colors={grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.heroCard}>
+          <View style={styles.heroRow}>
+            <View style={styles.heroAvatar}>
+              <Text style={styles.heroInitials}>{initials || initialsOf(staffName)}</Text>
             </View>
-
-            {/* Staff Details */}
-            <View style={styles.profileHeroInfo}>
-              <Text style={styles.profileStaffName}>{staffName}</Text>
-              <View style={styles.roleTagPill}>
-                <Text style={styles.roleTagText}>{staffRole}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroName} numberOfLines={1}>{staffName}</Text>
+              <View style={styles.rolePill}>
+                <Text style={styles.rolePillText}>{staffRole}</Text>
               </View>
             </View>
           </View>
 
-          {/* Metrics Row Inside Hero */}
-          <View style={styles.heroMetricsGrid}>
-            <View style={styles.heroMetricItem}>
-              <Text style={styles.heroMetricValue}>{allBookings.length}</Text>
-              <Text style={styles.heroMetricLabel}>Today's Clients</Text>
+          <View style={styles.metrics}>
+            <View style={styles.metric}>
+              <Text style={styles.metricValue}>{allBookings.length}</Text>
+              <Text style={styles.metricLabel}>Today's Clients</Text>
             </View>
-            <View style={styles.heroMetricDivider} />
-            <View style={styles.heroMetricItem}>
-              <Text style={styles.heroMetricValue}>{formatRupee(totalRevenue)}</Text>
-              <Text style={styles.heroMetricLabel}>Booked Value</Text>
+            <View style={styles.metricDivider} />
+            <View style={styles.metric}>
+              <Text style={styles.metricValue}>{formatRupee(totalRevenue)}</Text>
+              <Text style={styles.metricLabel}>Booked Value</Text>
             </View>
-            <View style={styles.heroMetricDivider} />
-            <View style={styles.heroMetricItem}>
-              <Text style={styles.heroMetricValue}>4.9 ★</Text>
-              <Text style={styles.heroMetricLabel}>Client Rating</Text>
+            <View style={styles.metricDivider} />
+            <View style={styles.metric}>
+              <Text style={styles.metricValue}>4.9 ★</Text>
+              <Text style={styles.metricLabel}>Client Rating</Text>
             </View>
           </View>
         </LinearGradient>
 
-        {/* 2. Filter Status Chips */}
+        {/* Filters */}
         <View style={styles.filterRow}>
           {(['All', 'Completed', 'In Progress', 'Upcoming'] as StatusFilter[]).map((tab) => {
-            const isActive = activeFilter === tab;
+            const on = activeFilter === tab;
             const count = tab === 'All' ? allBookings.length : allBookings.filter((b) => b.status === tab).length;
             return (
               <TouchableOpacity
                 key={tab}
-                style={[styles.filterChip, isActive && styles.filterChipActive]}
+                style={[styles.chip, on && styles.chipActive]}
                 onPress={() => setActiveFilter(tab)}
                 activeOpacity={0.8}
               >
-                <Text style={[styles.filterChipText, isActive && styles.filterChipTextActive]}>
+                {on && <GradFill />}
+                <Text numberOfLines={1} style={[styles.chipText, on && { color: onGrad, fontWeight: '700' }]}>
                   {tab} ({count})
                 </Text>
               </TouchableOpacity>
@@ -144,72 +129,46 @@ export const StaffBookingsDetailScreen: React.FC<Props> = ({ navigation, route }
           })}
         </View>
 
-        {/* 3. Section Title */}
-        <View style={styles.sectionHeaderRow}>
+        {/* Section header */}
+        <View style={styles.sectionRow}>
           <Text style={styles.sectionHeading}>
-            {activeFilter === 'All' ? 'All Client Appointments' : `${activeFilter} Appointments`}
+            {activeFilter === 'All' ? 'ALL CLIENT APPOINTMENTS' : `${activeFilter.toUpperCase()} APPOINTMENTS`}
           </Text>
-          <Text style={styles.sectionCountText}>{filteredBookings.length} clients</Text>
+          <Text style={[styles.sectionCount, { color: rose }]}>{filteredBookings.length} clients</Text>
         </View>
 
-        {/* 4. Bookings Container Card */}
+        {/* Bookings */}
         {filteredBookings.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <Ionicons name="calendar-outline" size={32} color={colors.textMuted} />
-            <Text style={styles.emptyTitle}>No {activeFilter.toLowerCase()} appointments</Text>
-            <Text style={styles.emptySubtitle}>There are currently no clients matching this status.</Text>
+          <View style={styles.listCard}>
+            <View style={styles.empty}>
+              <Ionicons name="calendar-outline" size={32} color={rose} />
+              <Text style={styles.emptyTitle}>No {activeFilter.toLowerCase()} appointments</Text>
+              <Text style={styles.emptySub}>There are currently no clients matching this status.</Text>
+            </View>
           </View>
         ) : (
-          <View style={styles.bookingsContainerCard}>
-            {filteredBookings.map((booking, index) => {
-              const isLast = index === filteredBookings.length - 1;
+          <View style={styles.listCard}>
+            {filteredBookings.map((b, i) => {
+              const st = statusStyle(b.status);
               return (
-                <View
-                  key={booking.id}
-                  style={[styles.bookingItemRow, !isLast && styles.bookingItemDivider]}
-                >
-                  {/* Client Initial Avatar Box */}
-                  <View style={styles.clientAvatarBox}>
-                    <Text style={styles.clientAvatarLetter}>
-                      {booking.clientName.charAt(0)}
-                    </Text>
-                  </View>
+                <View key={b.id} style={[styles.bookingRow, i < filteredBookings.length - 1 && styles.bookingDivider]}>
+                  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.clientAvatar}>
+                    <Text style={[styles.clientInitials, { color: onGrad }]}>{initialsOf(b.clientName)}</Text>
+                  </LinearGradient>
 
-                  {/* Booking Info */}
-                  <View style={styles.bookingMainInfo}>
-                    <Text style={styles.clientNameText}>{booking.clientName}</Text>
-                    <Text style={styles.serviceNameText}>{booking.serviceName}</Text>
-                    <View style={styles.timeScheduleRow}>
-                      <Ionicons name="time-outline" size={12} color={colors.textMuted} />
-                      <Text style={styles.timeScheduleText}>
-                        {booking.time} · {booking.duration}
-                      </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.clientName} numberOfLines={1}>{b.clientName}</Text>
+                    <Text style={styles.serviceName} numberOfLines={1}>{b.serviceName}</Text>
+                    <View style={styles.timeRow}>
+                      <Ionicons name="time-outline" size={12} color={rose} />
+                      <Text style={[styles.timeText, { color: rose }]}>{b.time} · {b.duration}</Text>
                     </View>
                   </View>
 
-                  {/* Price and Status Badge */}
-                  <View style={styles.bookingRightColumn}>
-                    <Text style={styles.priceAmountText}>
-                      {formatRupee(booking.price)}
-                    </Text>
-                    <View
-                      style={[
-                        styles.statusPill,
-                        booking.status === 'Completed' && styles.statusCompleted,
-                        booking.status === 'In Progress' && styles.statusInProgress,
-                        booking.status === 'Upcoming' && styles.statusUpcoming,
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.statusPillText,
-                          booking.status === 'Completed' && styles.statusCompletedText,
-                          booking.status === 'In Progress' && styles.statusInProgressText,
-                          booking.status === 'Upcoming' && styles.statusUpcomingText,
-                        ]}
-                      >
-                        {booking.status}
-                      </Text>
+                  <View style={styles.rightCol}>
+                    <Text style={styles.price}>{formatRupee(b.price)}</Text>
+                    <View style={[styles.statusPill, { backgroundColor: st.bg }]}>
+                      <Text style={[styles.statusText, { color: st.fg }]}>{b.status}</Text>
                     </View>
                   </View>
                 </View>
@@ -224,308 +183,59 @@ export const StaffBookingsDetailScreen: React.FC<Props> = ({ navigation, route }
   );
 };
 
-const makeStyles = (theme: AppTheme) =>
-  StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.bg,
-    },
-    topBar: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: spacing.lg,
-      paddingBottom: spacing.sm,
-      backgroundColor: theme.bg,
-    },
-    backButtonCircle: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      backgroundColor: theme.surface,
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: theme.divider,
-      shadowColor: '#000',
-      shadowOpacity: 0.06,
-      shadowOffset: { width: 0, height: 2 },
-      shadowRadius: 4,
-      elevation: 2,
-    },
-    navTitleContainer: {
-      flex: 1,
-      marginLeft: spacing.md,
-    },
-    navEyebrow: {
-      fontSize: 9.5,
-      fontWeight: '700',
-      color: theme.textMuted,
-      letterSpacing: 1.2,
-    },
-    navTitle: {
-      fontSize: 16,
-      fontWeight: '700',
-      color: theme.text,
-      letterSpacing: -0.2,
-    },
-    topRightPill: {
-      backgroundColor: theme.surface,
-      paddingHorizontal: 10,
-      paddingVertical: 5,
-      borderRadius: radius.pill,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    topRightPillText: {
-      fontSize: 11,
-      fontWeight: '600',
-      color: theme.text,
-    },
-    scrollContent: {
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.xxl,
-    },
-    profileHeroCard: {
-      borderRadius: radius.card,
-      padding: spacing.lg,
-      marginBottom: spacing.lg,
-      shadowColor: '#000',
-      shadowOpacity: 0.15,
-      shadowOffset: { width: 0, height: 4 },
-      shadowRadius: 10,
-      elevation: 4,
-    },
-    profileHeroRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: spacing.md,
-    },
-    avatarCircleLarge: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      backgroundColor: 'rgba(255, 255, 255, 0.22)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderWidth: 2,
-      borderColor: 'rgba(255, 255, 255, 0.4)',
-      marginRight: spacing.md,
-    },
-    avatarInitialsText: {
-      fontSize: 19,
-      fontWeight: '700',
-      color: colors.white,
-      letterSpacing: 0.5,
-    },
-    profileHeroInfo: {
-      flex: 1,
-    },
-    profileStaffName: {
-      fontSize: 20,
-      fontWeight: '700',
-      color: colors.white,
-      marginBottom: 4,
-      letterSpacing: -0.3,
-    },
-    roleTagPill: {
-      backgroundColor: 'rgba(255, 255, 255, 0.18)',
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: radius.pill,
-      alignSelf: 'flex-start',
-    },
-    roleTagText: {
-      fontSize: 11,
-      fontWeight: '600',
-      color: colors.white,
-    },
-    heroMetricsGrid: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor: 'rgba(0, 0, 0, 0.18)',
-      borderRadius: radius.md,
-      paddingVertical: spacing.sm,
-      paddingHorizontal: spacing.md,
-    },
-    heroMetricItem: {
-      flex: 1,
-      alignItems: 'center',
-    },
-    heroMetricDivider: {
-      width: 1,
-      height: 24,
-      backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    },
-    heroMetricValue: {
-      fontSize: 15,
-      fontWeight: '700',
-      color: colors.white,
-      marginBottom: 2,
-    },
-    heroMetricLabel: {
-      fontSize: 10,
-      color: 'rgba(255, 255, 255, 0.75)',
-    },
-    filterRow: {
-      flexDirection: 'row',
-      gap: 8,
-      marginBottom: spacing.md,
-    },
-    filterChip: {
-      paddingHorizontal: 12,
-      paddingVertical: 7,
-      borderRadius: radius.pill,
-      backgroundColor: theme.surface,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    filterChipActive: {
-      backgroundColor: theme.accent,
-      borderColor: theme.accent,
-    },
-    filterChipText: {
-      fontSize: 11.5,
-      fontWeight: '600',
-      color: theme.text,
-    },
-    filterChipTextActive: {
-      color: colors.white,
-    },
-    sectionHeaderRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: spacing.sm,
-      marginTop: spacing.xs,
-    },
-    sectionHeading: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: theme.text,
-    },
-    sectionCountText: {
-      fontSize: 11,
-      color: theme.textMuted,
-    },
-    bookingsContainerCard: {
-      backgroundColor: theme.surface,
-      borderRadius: 24,
-      paddingHorizontal: spacing.md,
-      paddingVertical: 4,
-      borderWidth: 1,
-      borderColor: theme.divider,
-      shadowColor: '#000',
-      shadowOpacity: 0.04,
-      shadowOffset: { width: 0, height: 2 },
-      shadowRadius: 6,
-      elevation: 2,
-    },
-    bookingItemRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: 14,
-    },
-    bookingItemDivider: {
-      borderBottomWidth: 1,
-      borderBottomColor: theme.divider,
-    },
-    clientAvatarBox: {
-      width: 42,
-      height: 42,
-      borderRadius: 14,
-      backgroundColor: theme.accentSoft,
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginRight: spacing.md,
-    },
-    clientAvatarLetter: {
-      fontSize: 17,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    bookingMainInfo: {
-      flex: 1,
-    },
-    clientNameText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-      marginBottom: 2,
-    },
-    serviceNameText: {
-      fontSize: 12,
-      color: theme.accent,
-      fontWeight: '600',
-      marginBottom: 3,
-    },
-    timeScheduleRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    timeScheduleText: {
-      fontSize: 11,
-      color: theme.textMuted,
-    },
-    bookingRightColumn: {
-      alignItems: 'flex-end',
-      marginLeft: spacing.sm,
-    },
-    priceAmountText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-      marginBottom: 4,
-    },
-    statusPill: {
-      paddingHorizontal: 7,
-      paddingVertical: 2.5,
-      borderRadius: radius.pill,
-    },
-    statusCompleted: {
-      backgroundColor: 'rgba(62, 142, 107, 0.12)',
-    },
-    statusInProgress: {
-      backgroundColor: 'rgba(182, 89, 91, 0.14)',
-    },
-    statusUpcoming: {
-      backgroundColor: theme.accentSoft,
-    },
-    statusPillText: {
-      fontSize: 9.5,
-      fontWeight: '700',
-    },
-    statusCompletedText: {
-      color: colors.success,
-    },
-    statusInProgressText: {
-      color: colors.rose,
-    },
-    statusUpcomingText: {
-      color: theme.accent,
-    },
-    emptyCard: {
-      backgroundColor: theme.surface,
-      borderRadius: radius.card,
-      padding: spacing.xxl,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    emptyTitle: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-      marginTop: spacing.sm,
-      marginBottom: 2,
-    },
-    emptySubtitle: {
-      fontSize: 11.5,
-      color: theme.textMuted,
-      textAlign: 'center',
-    },
+const makeStyles = (theme: AppTheme) => {
+  const rose = theme.mode === 'color' ? brand.rose : theme.textMuted;
+  const border = theme.mode === 'color' ? brand.purple : theme.outline;
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: theme.bg },
+    topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, backgroundColor: theme.bg },
+    backBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: border },
+    titleBox: { flex: 1, marginLeft: spacing.md },
+    eyebrow: { fontFamily: fonts.sans, fontSize: 9.5, letterSpacing: 2, color: theme.text },
+    title: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36 },
+    countPill: { backgroundColor: theme.card, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1, borderColor: border },
+    countPillText: { fontFamily: fonts.sansMedium, fontSize: 11, color: theme.text },
+
+    scrollContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
+
+    heroCard: { borderRadius: 26, padding: spacing.md, marginBottom: spacing.lg, boxShadow: '0px 8px 16px rgba(107, 74, 58, 0.3)' },
+    heroRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
+        heroAvatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: theme.mode === 'dark' ? 'rgba(0,0,0,0.08)' : 'rgba(255,255,255,0.22)', borderWidth: 2, borderColor: theme.mode === 'dark' ? 'rgba(0,0,0,0.18)' : 'rgba(255,255,255,0.4)', justifyContent: 'center', alignItems: 'center', marginRight: spacing.md },
+    heroInitials: { fontFamily: fonts.sansBold, fontSize: 18, color: theme.mode === 'dark' ? '#000000' : '#FFFFFF' },
+    heroName: { fontFamily: fonts.heading, fontSize: 22, color: theme.mode === 'dark' ? '#000000' : '#FFFFFF', marginBottom: 4 },
+    rolePill: { backgroundColor: 'rgba(255,255,255,0.2)', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
+    rolePillText: { fontFamily: fonts.sansMedium, fontSize: 11, color: theme.mode === 'dark' ? '#000000' : '#FFFFFF' },
+    metrics: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.18)', borderRadius: 16, paddingVertical: 10, paddingHorizontal: spacing.sm },
+    metric: { flex: 1, alignItems: 'center' },
+    metricDivider: { width: 1, height: 26, backgroundColor: 'rgba(255,255,255,0.25)' },
+    metricValue: { fontFamily: fonts.sansBold, fontSize: 15, color: theme.mode === 'dark' ? '#000000' : '#FFFFFF', marginBottom: 2 },
+    metricLabel: { fontFamily: fonts.sans, fontSize: 10, color: theme.mode === 'dark' ? '#000000' : 'rgba(255,255,255,0.8)' },
+
+    filterRow: { flexDirection: 'row', flexWrap: 'nowrap', gap: 6, marginBottom: spacing.md },
+    chip: { flexShrink: 1, paddingHorizontal: 10, paddingVertical: 8, borderRadius: radius.pill, backgroundColor: theme.card, borderWidth: 1, borderColor: border, overflow: 'hidden' },
+    chipActive: { borderColor: 'transparent' },
+    chipText: { fontFamily: fonts.sansMedium, fontSize: 10.5, color: rose },
+
+    sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.sm },
+    sectionHeading: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: theme.text },
+    sectionCount: { fontFamily: fonts.sans, fontSize: 11 },
+
+    listCard: { backgroundColor: theme.card, borderRadius: 26, paddingHorizontal: spacing.md, paddingVertical: 4, boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.28)' },
+    bookingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+    bookingDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.divider },
+    clientAvatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+    clientInitials: { fontFamily: fonts.sansBold, fontSize: 14 },
+    clientName: { fontFamily: fonts.heading, fontSize: 18, color: theme.text },
+    serviceName: { fontFamily: fonts.sansBold, fontSize: 11.5, color: theme.text, marginTop: 1 },
+    timeRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
+    timeText: { fontFamily: fonts.sans, fontSize: 11 },
+    rightCol: { alignItems: 'flex-end', gap: 5 },
+    price: { fontFamily: fonts.heading, fontSize: 16, color: theme.text },
+    statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.pill },
+    statusText: { fontFamily: fonts.sansBold, fontSize: 9.5 },
+
+    empty: { alignItems: 'center', paddingVertical: spacing.xl },
+    emptyTitle: { fontFamily: fonts.sansBold, fontSize: 14, color: theme.text, marginTop: spacing.sm, marginBottom: 2 },
+    emptySub: { fontFamily: fonts.sans, fontSize: 11.5, color: theme.textMuted, textAlign: 'center' },
   });
+};

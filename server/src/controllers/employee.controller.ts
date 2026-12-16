@@ -62,7 +62,10 @@ export const createEmployee = async (req: OwnerRequest, res: Response, next: Nex
 
 export const listEmployees = async (req: OwnerRequest, res: Response, next: NextFunction) => {
   try {
-    const list = await Employee.find({ salonId: req.owner!.salonId }).sort({ createdAt: -1 });
+    const list = await Employee.find({
+  salonId: req.owner!.salonId,
+  isActive: true,
+}).sort({ createdAt: -1 });
     res.json({ success: true, data: { employees: list.map(toDto) } });
   } catch (error) {
     next(error);
@@ -105,6 +108,48 @@ export const updateEmployee = async (req: OwnerRequest, res: Response, next: Nex
     res.json({ success: true, data: { employee: toDto(employee) } });
   } catch (error) {
     if (isDuplicate(error)) return next(new AppError('This login ID is already taken', 409));
+    next(error);
+  }
+};
+
+export const deleteEmployee = async (
+  req: OwnerRequest,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const id = String(req.params.id);
+
+    if (!mongoose.isValidObjectId(id)) {
+      throw new AppError('Employee not found', 404);
+    }
+
+    const employee = await Employee.findOneAndUpdate(
+      {
+        _id: id,
+        salonId: req.owner!.salonId,
+        isActive: true,
+      },
+      {
+        $set: { isActive: false },
+      },
+      {
+        new: true,
+      }
+    );
+
+    if (!employee) {
+      throw new AppError('Employee not found', 404);
+    }
+
+    res.json({
+      success: true,
+      message: 'Employee deleted successfully',
+      data: {
+        employee: toDto(employee),
+      },
+    });
+  } catch (error) {
     next(error);
   }
 };

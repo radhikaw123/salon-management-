@@ -18,6 +18,8 @@ import { brand, colors, fonts, spacing, radius, typography, useTheme, type AppTh
 import { OwnerWorkspaceHeader } from '../../../shared/components/OwnerWorkspaceHeader';
 import { DashboardSkeleton } from '../../../shared/components/Skeleton';
 import { GradientText } from '../../../shared/components/GradientText';
+import { LoadMoreButton } from '../../../shared/components/LoadMoreButton';
+
 import {
   mockBusinessPulse,
   mockLiveSchedule,
@@ -76,6 +78,7 @@ export const DashboardScreen = ({ navigation }: any) => {
   const currentTheme = useTheme();
   const styles = useMemo(() => makeStyles(currentTheme), [currentTheme]);
   const insets = useSafeAreaInsets();
+  const rose = roseOf(currentTheme);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [isClientsModalOpen, setIsClientsModalOpen] = useState(false);
@@ -174,17 +177,7 @@ export const DashboardScreen = ({ navigation }: any) => {
 
         
 
-            <View style={styles.sectionHeader}>
-              <View>
-                <Text style={styles.sectionCaption}>BUSINESS PULSE</Text>
-                <GradientText colors={currentTheme.headingGradient} style={styles.sectionTitle}>
-                  Your numbers
-                </GradientText>
-              </View>
-              <TouchableOpacity onPress={() => navigation?.navigate('Finance')} activeOpacity={0.7}>
-                <Text style={styles.sectionLink}>View finance</Text>
-              </TouchableOpacity>
-            </View>
+           
 
             <View style={styles.statsGrid}>
               <Tile
@@ -281,7 +274,7 @@ export const DashboardScreen = ({ navigation }: any) => {
             activeOpacity={1}
             onPress={() => setIsClientsModalOpen(false)}
           />
-          <View style={styles.modalSheet}>
+          <View style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]}>
             {/* Sheet Handle */}
             <View style={styles.sheetHandle} />
 
@@ -289,7 +282,7 @@ export const DashboardScreen = ({ navigation }: any) => {
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderLeft}>
                 <Text style={styles.modalEyebrow}>CLIENT DIRECTORY</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 2 }}>
+                <View style={styles.modalTitleRow}>
                   <Text style={styles.modalTitle}>Active Clients</Text>
                   <View style={styles.countBadge}>
                     <Text style={styles.countBadgeText}>
@@ -302,10 +295,12 @@ export const DashboardScreen = ({ navigation }: any) => {
               <View style={styles.modalHeaderRight}>
                 <TouchableOpacity
                   style={styles.modalCloseBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Close active clients"
                   onPress={() => setIsClientsModalOpen(false)}
                   hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                 >
-                  <Ionicons name="close" size={18} color={colors.plumDeep} />
+                 <Ionicons name="close" size={22} color={currentTheme.mode === 'color' ? brand.purple : currentTheme.text} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -315,20 +310,20 @@ export const DashboardScreen = ({ navigation }: any) => {
               <Text style={styles.modalSubHeaderText}>
                 Showing {Math.min(visibleClientsCount, mockActiveCustomers.length)} of {mockActiveCustomers.length} active clients
               </Text>
-              <Text style={styles.modalGrowthText}>+2.3% this month</Text>
             </View>
 
             {/* Customer List */}
             <ScrollView
+              style={styles.customerList}
               showsVerticalScrollIndicator={false}
               contentContainerStyle={styles.customerListContent}
             >
               {mockActiveCustomers.slice(0, visibleClientsCount).map((client) => (
                 <View key={client.id} style={styles.customerCard}>
                   {/* Avatar Initials */}
-                  <View style={styles.customerAvatar}>
-                    <Text style={styles.customerAvatarText}>{client.initials}</Text>
-                  </View>
+                  <LinearGradient colors={currentTheme.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : currentTheme.buttonGradient} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.customerAvatar}>
+  <Text style={styles.customerAvatarText}>{client.initials}</Text>
+</LinearGradient>
 
                   {/* Customer Info */}
                   <View style={styles.customerInfo}>
@@ -362,15 +357,15 @@ export const DashboardScreen = ({ navigation }: any) => {
                     <Text style={styles.customerServiceText}>{client.lastService}</Text>
 
                     <View style={styles.customerMetaRow}>
-                      <Ionicons name="time-outline" size={12} color={colors.textMuted} />
+                      <Ionicons name="time-outline" size={12} color={rose} />
                       <Text style={styles.customerMetaText}>
-                        Last visit: {client.lastVisit} · {client.totalVisits} visits
+                        {client.lastVisit} · {client.totalVisits} visits
                       </Text>
                     </View>
 
                     {client.pendingReminder && (
                       <View style={styles.reminderHintRow}>
-                        <Ionicons name="notifications-outline" size={11} color={colors.purple} />
+                        <Ionicons name="notifications-outline" size={11} color={currentTheme.textMuted} />
                         <Text style={styles.reminderHintText} numberOfLines={1}>
                           {client.pendingReminder}
                         </Text>
@@ -390,41 +385,17 @@ export const DashboardScreen = ({ navigation }: any) => {
               ))}
 
               {/* Load More Button */}
-              {visibleClientsCount < mockActiveCustomers.length ? (
-                <TouchableOpacity
-                  style={styles.loadMoreButton}
-                  activeOpacity={0.8}
-                  onPress={() =>
-                    setVisibleClientsCount((prev) =>
-                      Math.min(prev + 3, mockActiveCustomers.length)
-                    )
-                  }
-                >
-                  <Text style={styles.loadMoreButtonText}>
-                    Load More ({mockActiveCustomers.length - visibleClientsCount} remaining)
-                  </Text>
-                  <Ionicons
-                    name="chevron-down"
-                    size={16}
-                    color={colors.purple}
-                    style={{ marginLeft: 6 }}
-                  />
-                </TouchableOpacity>
-              ) : (
-                <View style={styles.allLoadedBox}>
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={16}
-                    color="#10B981"
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text style={styles.allLoadedText}>
-                    All {mockActiveCustomers.length} active clients loaded
-                  </Text>
-                </View>
+              {mockActiveCustomers.length > 3 && (
+                <LoadMoreButton
+                  remaining={Math.max(0, mockActiveCustomers.length - visibleClientsCount)}
+                  expanded={visibleClientsCount >= mockActiveCustomers.length}
+                  onPress={() => setVisibleClientsCount((count) =>
+                    count >= mockActiveCustomers.length
+                      ? 3
+                      : Math.min(count + 3, mockActiveCustomers.length)
+                  )}
+                />
               )}
-
-              <View style={{ height: 24 }} />
             </ScrollView>
           </View>
         </View>
@@ -432,7 +403,7 @@ export const DashboardScreen = ({ navigation }: any) => {
     </View>
   );
 };
-
+const roseOf = (t: AppTheme) => (t.mode === 'color' ? brand.rose : t.textMuted);
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
     screen: {
@@ -510,28 +481,8 @@ const makeStyles = (theme: AppTheme) =>
       right: 0,
       bottom: 0,
     },
-    modalSheet: {
-      backgroundColor: theme.surface,
-      borderTopLeftRadius: 28,
-      borderTopRightRadius: 28,
-      maxHeight: '82%',
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
-      paddingBottom: spacing.lg,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: -6 },
-      shadowOpacity: 0.15,
-      shadowRadius: 16,
-      elevation: 12,
-    },
-    sheetHandle: {
-      width: 44,
-      height: 4,
-      borderRadius: 2,
-      backgroundColor: theme.divider,
-      alignSelf: 'center',
-      marginBottom: spacing.sm,
-    },
+    modalSheet: { backgroundColor: theme.bg, borderTopLeftRadius: 40, borderTopRightRadius: 40, maxHeight: '86%', paddingHorizontal: 24, paddingTop: 14, paddingBottom: spacing.lg },
+sheetHandle: { display: 'none' },
     modalHeader: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -542,114 +493,39 @@ const makeStyles = (theme: AppTheme) =>
       flex: 1,
       marginRight: spacing.sm,
     },
-    modalEyebrow: {
-      ...typography.captionTracked,
-      fontSize: 10,
-      color: theme.accent,
-    },
-    modalTitle: {
-      ...typography.serifH1,
-      fontSize: 22,
-      color: theme.text,
-    },
-    countBadge: {
-      backgroundColor: theme.accentSoft,
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: radius.pill,
-      marginLeft: 8,
-    },
-    countBadgeText: {
-      fontSize: 11,
-      fontWeight: '700',
-      color: theme.accent,
-    },
+    modalEyebrow: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 3, color: theme.text },
+    modalTitleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, marginTop: 2 },
+modalTitle: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 38, color: theme.text, flexShrink: 1 },
+countBadge: { backgroundColor: 'rgba(62,142,107,0.16)', paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill },
+countBadgeText: { fontFamily: fonts.sansBold, fontSize: 10, letterSpacing: 2, color: '#2F7A58' },
     modalHeaderRight: {
       flexDirection: 'row',
       alignItems: 'center',
     },
-    modalCloseBtn: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
-      backgroundColor: theme.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    modalSubHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingVertical: spacing.xs,
-      marginBottom: spacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: theme.divider,
-    },
-    modalSubHeaderText: {
-      fontSize: 12,
-      color: theme.textMuted,
-    },
-    modalGrowthText: {
-      fontSize: 12,
-      fontWeight: '700',
-      color: '#10B981',
-    },
+    modalCloseBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: theme.card, alignItems: 'center', justifyContent: 'center' },
+modalSubHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, marginTop: 14, marginBottom: spacing.md, borderBottomWidth: 1, borderBottomColor: theme.mode === 'color' ? 'rgba(183,110,121,0.45)' : theme.divider },
+modalSubHeaderText: { fontFamily: fonts.sans, fontSize: 13, color: roseOf(theme) },
+    customerList: { flexGrow: 0, flexShrink: 1 },
     customerListContent: {
       paddingBottom: spacing.md,
     },
-    customerCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: theme.surface,
-      borderRadius: radius.card,
-      padding: spacing.md,
-      marginBottom: spacing.sm,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    customerAvatar: {
-      width: 42,
-      height: 42,
-      borderRadius: 21,
-      backgroundColor: theme.accentSoft,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: spacing.md,
-    },
-    customerAvatarText: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.accent,
-    },
+    customerCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.surface, borderRadius: 18, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: theme.mode === 'color' ? 'rgba(107,74,58,0.18)' : theme.divider },
+customerAvatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', marginRight: spacing.md },
+customerAvatarText: { fontFamily: fonts.sans, fontSize: 14, color: theme.mode === 'dark' ? '#000000' : '#FFFFFF' },
     customerInfo: {
       flex: 1,
       marginRight: spacing.sm,
     },
     customerNameRow: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       marginBottom: 2,
     },
-    customerName: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: theme.text,
-      marginRight: 6,
-    },
-    clientTag: {
-      paddingHorizontal: 6,
-      paddingVertical: 1,
-      borderRadius: radius.pill,
-    },
-    clientTagText: {
-      fontSize: 9,
-      fontWeight: '700',
-    },
-    clientTagVip: {
-      backgroundColor: '#FDF2E9',
-    },
+    customerName: { fontFamily: fonts.heading, fontSize: 18, color: theme.text, marginRight: 6, flexShrink: 1 },
+clientTag: { paddingHorizontal: 5, paddingVertical: 0, borderRadius: radius.pill },
+clientTagText: { fontSize: 8, fontWeight: '700' },
+    clientTagVip: { backgroundColor: 'rgba(217,119,6,0.12)' },
     clientTagVipText: {
       color: '#D97706',
     },
@@ -665,75 +541,12 @@ const makeStyles = (theme: AppTheme) =>
     clientTagNewText: {
       color: '#059669',
     },
-    customerServiceText: {
-      fontSize: 12,
-      color: theme.textMuted,
-      marginBottom: 3,
-    },
-    customerMetaRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: 2,
-    },
-    customerMetaText: {
-      fontSize: 11,
-      color: theme.textMuted,
-      marginLeft: 4,
-    },
-    reminderHintRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: theme.accentSoft,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: 4,
-      marginTop: 3,
-      alignSelf: 'flex-start',
-    },
-    reminderHintText: {
-      fontSize: 10,
-      color: theme.accent,
-      fontWeight: '600',
-      marginLeft: 4,
-    },
-    clientWhatsappBtn: {
-      width: 38,
-      height: 38,
-      borderRadius: 19,
-      backgroundColor: '#E7FCE9',
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: '#C2F3C8',
-    },
-    loadMoreButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: theme.accentSoft,
-      paddingVertical: 12,
-      borderRadius: radius.lg,
-      marginTop: spacing.xs,
-      borderWidth: 1,
-      borderColor: theme.divider,
-    },
-    loadMoreButtonText: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: theme.accent,
-    },
-    allLoadedBox: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingVertical: 10,
-      marginTop: spacing.xs,
-    },
-    allLoadedText: {
-      fontSize: 12,
-      color: theme.textMuted,
-      fontWeight: '500',
-    },
+    customerServiceText: { fontFamily: fonts.sansBold, fontSize: 13, color: theme.mode === 'color' ? brand.purple : theme.text, marginBottom: 4 },
+customerMetaRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 6 },
+customerMetaText: { fontFamily: fonts.sans, fontSize: 12, color: roseOf(theme), marginLeft: 4 },
+reminderHintRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: theme.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#ECE7E3', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, marginTop: 2, alignSelf: 'flex-start' },
+reminderHintText: { fontSize: 10, color: theme.text, fontWeight: '500', marginLeft: 4 },
+clientWhatsappBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#E7FCE9', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#C2F3C8' },
 
 
   });
