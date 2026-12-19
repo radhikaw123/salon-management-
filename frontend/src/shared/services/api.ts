@@ -4,7 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 
 // The backend runs on the same PC as Metro, so reuse Metro's address.
 const metroHost = (Constants.expoConfig?.hostUri ?? Constants.expoGoConfig?.debuggerHost)?.split(':')[0];
-export const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? `http://${metroHost ?? '192.168.1.3'}:5000/v1`;
+export const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? `http://${metroHost ?? '192.168.1.2'}:5000/v1`;
 
 if (__DEV__) console.log('[api] base URL:', BASE_URL);
 

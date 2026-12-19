@@ -17,6 +17,7 @@ const toDto = (e: IEmployee) => ({
   loginId: e.loginId,
   workingShift: e.workingShift,
   commissionPct: e.commissionPct,
+  monthlyIncome: e.monthlyIncome ?? 0,
   isActive: e.isActive,
 });
 
@@ -25,8 +26,16 @@ const isDuplicate = (err: unknown) =>
 
 export const createEmployee = async (req: OwnerRequest, res: Response, next: NextFunction) => {
   try {
-    const { name, role, specialization, phone, email, loginId, password, workingShift, commissionPct } = req.body;
+    const { name, role, specialization, phone, email, loginId, password, workingShift, commissionPct,  monthlyIncome  } = req.body;
+    const salary = monthlyIncome === undefined ? 0 : monthlyIncome;
 
+if (
+  typeof salary !== 'number' ||
+  !Number.isFinite(salary) ||
+  salary < 0
+) {
+  throw new AppError('Monthly salary must be a non-negative number', 400);
+}
     if (!name?.trim() || !phone?.trim() || !email?.trim() || !loginId?.trim()) {
       throw new AppError('Name, phone, email and login ID are required', 400);
     }
@@ -35,11 +44,17 @@ export const createEmployee = async (req: OwnerRequest, res: Response, next: Nex
       throw new AppError('Password must be at least 8 characters', 400);
     }
     const id = String(loginId).trim().toLowerCase();
-    if (!LOGIN_ID.test(id)) {
-      throw new AppError('Login ID can use letters, numbers, dot, dash and underscore (3 to 40 characters)', 400);
-    }
-    if (await Employee.exists({ loginId: id })) throw new AppError('This login ID is already taken', 409);
 
+if (!LOGIN_ID.test(id)) {
+  throw new AppError(
+    'Login ID can use letters, numbers, dot, dash and underscore (3 to 40 characters)',
+    400
+  );
+}
+
+if (await Employee.exists({ loginId: id })) {
+  throw new AppError('This login ID is already taken', 409);
+}
     const employee = await Employee.create({
       salonId: req.owner!.salonId,
       name: name.trim(),
@@ -51,6 +66,7 @@ export const createEmployee = async (req: OwnerRequest, res: Response, next: Nex
       passwordHash: await bcrypt.hash(password, 12),
       workingShift: typeof workingShift === 'string' && workingShift.trim() ? workingShift.trim() : undefined,
       commissionPct: typeof commissionPct === 'number' && commissionPct >= 0 && commissionPct <= 100 ? commissionPct : undefined,
+      monthlyIncome: salary,
     });
 
     res.status(201).json({ success: true, data: { employee: toDto(employee) } });
@@ -89,16 +105,35 @@ export const updateEmployee = async (req: OwnerRequest, res: Response, next: Nex
     if (typeof b.commissionPct === 'number' && b.commissionPct >= 0 && b.commissionPct <= 100) {
       employee.commissionPct = b.commissionPct;
     }
+    if (b.monthlyIncome !== undefined) {
+  if (
+    typeof b.monthlyIncome !== 'number' ||
+    !Number.isFinite(b.monthlyIncome) ||
+    b.monthlyIncome < 0
+  ) {
+    return next(new AppError('Monthly income must be a valid non-negative number', 400));
+  }
+
+  employee.monthlyIncome = b.monthlyIncome;
+}
     if (typeof b.isActive === 'boolean') employee.isActive = b.isActive;
 
     if (typeof b.loginId === 'string' && b.loginId.trim()) {
-      const lid = b.loginId.trim().toLowerCase();
-      if (!LOGIN_ID.test(lid)) throw new AppError('Invalid login ID', 400);
-      if (lid !== employee.loginId && (await Employee.exists({ loginId: lid }))) {
-        throw new AppError('This login ID is already taken', 409);
-      }
-      employee.loginId = lid;
-    }
+  const lid = b.loginId.trim().toLowerCase();
+
+  if (!LOGIN_ID.test(lid)) {
+    throw new AppError('Invalid login ID', 400);
+  }
+
+  if (
+    lid !== employee.loginId &&
+    await Employee.exists({ loginId: lid })
+  ) {
+    throw new AppError('This login ID is already taken', 409);
+  }
+
+  employee.loginId = lid;
+}
     if (typeof b.password === 'string' && b.password) {
       if (b.password.length < 8) throw new AppError('Password must be at least 8 characters', 400);
       employee.passwordHash = await bcrypt.hash(b.password, 12);

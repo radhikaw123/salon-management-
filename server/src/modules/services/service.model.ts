@@ -1,13 +1,16 @@
+
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IService extends Document {
   salonId: mongoose.Types.ObjectId;
   category: string;
   name: string;
+  description?: string;
   durationMins: number;
   bufferMins: number;
   price: number;
   assignedStaffIds: mongoose.Types.ObjectId[];
+  isPopular: boolean;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date;
@@ -15,16 +18,69 @@ export interface IService extends Document {
 
 const ServiceSchema = new Schema<IService>(
   {
-    salonId: { type: Schema.Types.ObjectId, ref: 'Salon', required: true, index: true },
-    category: { type: String, required: true },
-    name: { type: String, required: true },
-    durationMins: { type: Number, required: true },
-    bufferMins: { type: Number, default: 5 },
-    price: { type: Number, required: true },
-    assignedStaffIds: [{ type: Schema.Types.ObjectId, ref: 'User' }],
-    isActive: { type: Boolean, default: true },
+    salonId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Salon',
+      required: true,
+      index: true,
+    },
+
+    category: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+
+    description: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+
+    durationMins: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+
+    bufferMins: {
+      type: Number,
+      default: 5,
+      min: 0,
+    },
+
+    price: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+
+    assignedStaffIds: [
+  {
+    type: Schema.Types.ObjectId,
+    ref: 'Employee',
   },
-  { timestamps: true }
+],
+
+    isPopular: {
+      type: Boolean,
+      default: false,
+    },
+
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
 );
 
 export const Service = mongoose.model<IService>('Service', ServiceSchema);

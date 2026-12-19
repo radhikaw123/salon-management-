@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { brand, fonts, useTheme, type AppTheme } from '@/shared/theme';
 import { StatusBadge } from '@/shared/components/StatusBadge';
-import { GradientButton } from '@/shared/components/GradientButton';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { formatRupees } from '@/features/staff/format';
 import { formatClock, formatLength } from '../format';
@@ -31,77 +31,96 @@ export function AppointmentCard({ appointment: a, onAction }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
   const primary = PRIMARY[a.status];
+  const [clock, meridiem] = formatClock(a.startMin).split(' ');
 
   return (
     <View style={[styles.card, a.status === 'cancelled' && styles.dim]}>
-      <View style={styles.accent} />
+      <LinearGradient
+        colors={t.buttonGradient}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.accent}
+      />
       <View style={styles.body}>
-        <View style={styles.top}>
-          <View style={styles.timeCol}>
-            <Text style={styles.time}>{formatClock(a.startMin)}</Text>
-            <Text style={styles.length}>{formatLength(a.durationMin)}</Text>
-          </View>
-          <View style={styles.mid}>
-            <StatusBadge label={BADGE[a.status]} />
-            <Text style={styles.name}>{a.customer}</Text>
-            <Text style={styles.sub}>{a.service} · {a.staff}</Text>
-          </View>
-          <Text style={styles.price}>{formatRupees(a.price)}</Text>
+        <View style={styles.timeCol}>
+          <Text style={styles.time}>
+            {clock} <Text style={styles.ampm}>{meridiem}</Text>
+          </Text>
+          <Text style={styles.length}>{formatLength(a.durationMin)}</Text>
         </View>
 
-        {primary && (
-          <View style={styles.actions}>
-            <GradientButton
-              compact
-              title={primary.label}
-              onPress={() => onAction(primary.action, a)}
-              style={styles.flex}
-            />
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={`Cancel ${a.customer}`}
-              onPress={() => onAction('cancel', a)}
-              style={[styles.cancel, styles.flex]}
-            >
-              <Text style={styles.cancelText}>Cancel</Text>
-            </PressableScale>
-          </View>
-        )}
+        <View style={styles.mid}>
+          <StatusBadge label={BADGE[a.status]} />
+          <Text style={styles.name} numberOfLines={1}>{a.customer}</Text>
+          <Text style={styles.sub} numberOfLines={1}>{a.service} · {a.staff}</Text>
+
+          {primary && (
+            <View style={styles.actions}>
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={`${primary.label} ${a.customer}`}
+                onPress={() => onAction(primary.action, a)}
+                style={styles.pillWrap}
+              >
+                <LinearGradient
+  colors={t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient}
+  start={{ x: 0, y: 0.5 }}
+  end={{ x: 1, y: 0.5 }}
+  style={styles.pill}
+>
+  <Text style={[styles.pillText, t.mode === 'dark' && styles.completeTextDark]}>
+    {primary.label}
+  </Text>
+</LinearGradient>
+                  
+              </PressableScale>
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={`Cancel ${a.customer}`}
+                onPress={() => onAction('cancel', a)}
+                style={[styles.pill, styles.pillOutline]}
+              >
+                <Text style={styles.outlineText}>Cancel</Text>
+              </PressableScale>
+            </View>
+          )}
+        </View>
+
+        <Text style={styles.price}>{formatRupees(a.price)}</Text>
       </View>
     </View>
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (t: AppTheme) => {
+  const rose = t.mode === 'color' ? brand.rose : t.textMuted;
+  const border = t.mode === 'color' ? brand.purple : t.outline;
+  return StyleSheet.create({
     card: {
       flexDirection: 'row',
       backgroundColor: t.surface,
       borderRadius: 22,
       overflow: 'hidden',
-      marginTop: 14,
-      boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
+      marginTop: 12,
+      boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.28)',
     },
     dim: { opacity: 0.6 },
-    accent: { width: 5, backgroundColor: brand.purple },
-    body: { flex: 1, padding: 16 },
-    top: { flexDirection: 'row', gap: 12 },
-    timeCol: { width: 78 },
-    time: { fontFamily: fonts.sansBold, fontSize: 15, color: t.text },
-    length: { fontFamily: fonts.sans, fontSize: 12, color: t.textMuted, marginTop: 2 },
-    mid: { flex: 1, gap: 3 },
-    name: { fontFamily: fonts.heading, fontSize: 22, color: t.text },
-    sub: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
-    price: { fontFamily: fonts.sansBold, fontSize: 15, color: t.text },
-    actions: { flexDirection: 'row', gap: 12, marginTop: 14 },
-    flex: { flex: 1 },
-    cancel: {
-      height: 44,
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderRadius: 16,
-      borderWidth: 1.5,
-      borderColor: t.outline,
-    },
-    cancelText: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
+    accent: { width: 6 },
+    body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 12 },
+    timeCol: { width: 74 },
+    time: { fontFamily: fonts.sansBold, fontSize: 13, color: rose },
+    ampm: { fontFamily: fonts.sansBold, fontSize: 9, color: rose },
+    length: { fontFamily: fonts.sans, fontSize: 11, color: rose, marginTop: 2 },
+    mid: { flex: 1, gap: 2 },
+    name: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, color: t.text },
+    sub: { fontFamily: fonts.sans, fontSize: 11, color: rose },
+    price: { fontFamily: fonts.heading, fontSize: 16, color: t.text },
+    actions: { flexDirection: 'row', gap: 8, marginTop: 6 },
+    pillWrap: { borderRadius: 15, overflow: 'hidden' },
+    pill: { height: 30, paddingHorizontal: 14, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+    pillText: { fontFamily: fonts.sansMedium, fontSize: 11, color: t.buttonText },
+    completeTextDark: { color: '#000000' },
+    pillOutline: { borderWidth: 1, borderColor: border, backgroundColor: t.card },
+    outlineText: { fontFamily: fonts.sansMedium, fontSize: 11, color: t.text },
   });
+};

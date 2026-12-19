@@ -32,9 +32,9 @@ export function StaffQueue({ appointments }: Props) {
       {cards.map((c) => (
         <View key={c.name} style={styles.card}>
           <LinearGradient
-            colors={[brand.logoTo, brand.purple]}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
+            colors={t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.avatarGradient}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
             style={styles.avatar}
           >
             <Text style={styles.avatarText}>{initials(c.name)}</Text>
@@ -48,20 +48,23 @@ export function StaffQueue({ appointments }: Props) {
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (t: AppTheme) => {
+  const rose = t.mode === 'color' ? brand.rose : t.textMuted;
+  return StyleSheet.create({
     row: { gap: 12, paddingVertical: 6, paddingHorizontal: 2 },
     card: {
-      width: 124,
-      padding: 14,
-      borderRadius: 20,
+      width: 90,
+      padding: 8,
+      borderRadius: 22,
+      alignItems: 'center',
       gap: 2,
       backgroundColor: t.surface,
-      boxShadow: '0px 8px 18px rgba(104, 51, 124, 0.14)',
+      boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.22)',
     },
-    avatar: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-    avatarText: { fontFamily: fonts.heading, fontSize: 15, color: brand.white },
-    name: { fontFamily: fonts.sansBold, fontSize: 15, color: t.text },
-    meta: { fontFamily: fonts.sans, fontSize: 11, color: t.textMuted },
-    time: { fontFamily: fonts.sansMedium, fontSize: 12, color: t.text },
+    avatar: { width: 68, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+    avatarText: { fontFamily: fonts.heading, fontSize: 18, color: t.mode === 'dark' ? '#000000' : brand.white },
+    name: { fontFamily: fonts.heading, fontSize: 16, color: t.text },
+    meta: { fontFamily: fonts.sans, fontSize: 10, color: rose },
+    time: { fontFamily: fonts.sansMedium, fontSize: 11, color: t.text },
   });
+};

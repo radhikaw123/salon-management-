@@ -6,6 +6,7 @@ import { env } from './config/env';
 import { errorHandler } from './middlewares/error.middleware';
 import authRoutes from './routes/auth.routes';
 import employeeRoutes from './routes/employee.routes';
+import serviceRoutes from './routes/service.routes';
 
 export const createApp = (): Application => {
   const app = express();
@@ -16,7 +17,7 @@ export const createApp = (): Application => {
   app.use(compression());
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
-
+  
   // Health check
   app.get('/health', (_req, res) => {
     res.status(200).json({ status: 'ok', uptime: process.uptime(), timestamp: new Date().toISOString() });
@@ -28,6 +29,7 @@ export const createApp = (): Application => {
   });
   app.use('/v1/auth', authRoutes);
   app.use('/v1/employees', employeeRoutes);
+  app.use('/v1/services', serviceRoutes);
   // Centralized Error Handling Middleware
   app.use(errorHandler);
 

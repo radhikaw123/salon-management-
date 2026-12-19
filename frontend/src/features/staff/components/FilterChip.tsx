@@ -20,7 +20,7 @@ export function FilterChip({ label, onPress, icon, trailingIcon, active = false,
   const t = useTheme();
   const dark = t.mode === 'dark';
   const styles = useMemo(() => makeStyles(t), [t]);
-    const color = active ? t.buttonText : t.mode === 'color' ? brand.rose : t.textMuted;
+    const color = active ? (dark ? '#000000' : t.buttonText) : t.mode === 'color' ? brand.rose : t.textMuted;
   return (
     <PressableScale
       accessibilityRole="button"

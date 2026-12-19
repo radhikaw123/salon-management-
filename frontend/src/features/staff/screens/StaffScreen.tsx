@@ -45,7 +45,9 @@ const SHIFT_OPTIONS = [
   '12:00 PM - 8:00 PM',
 ];
 
-const toMember = (e: Employee): StaffMember => {
+type EditableStaffMember = StaffMember & Pick<Employee, 'workingShift' | 'commissionPct' | 'monthlyIncome'>;
+
+const toMember = (e: Employee): EditableStaffMember => {
   const parts = e.name.trim().split(' ');
   const initials = parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
   return {
@@ -60,6 +62,9 @@ const toMember = (e: Employee): StaffMember => {
     email: e.email,
     password: '', // passwords are stored hashed and never sent back
     isActive: e.isActive,
+    workingShift: e.workingShift,
+    commissionPct: e.commissionPct,
+    monthlyIncome: e.monthlyIncome,
   };
 };
 
@@ -67,7 +72,7 @@ export const StaffScreen = ({ navigation }: any) => {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const dark = theme.mode === 'dark';
-const ph = dark ? theme.textMuted : brand.rose;      // placeholder color
+const ph = theme.mode === 'color' ? brand.rose : theme.textMuted;    // placeholder color
 const onGrad = dark ? '#000000' : '#FFFFFF';         // text on gradient fills
 const grad = (theme.mode === 'color'
   ? ['#C27D88', '#6b4a3a', '#B56B78']
@@ -75,7 +80,12 @@ const grad = (theme.mode === 'color'
 const dayDark = theme.mode === 'color' ? brand.purple : dark ? '#FFFFFF' : '#111111';
 const onDay = dark ? '#000000' : '#FFFFFF';
   const GradFill = () => (
-  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+  <LinearGradient
+    colors={grad}
+    start={{ x: 0, y: 0.5 }}
+    end={{ x: 1, y: 0.5 }}
+    style={[StyleSheet.absoluteFill, { borderRadius: radius.pill }]}
+  />
 );
 
   const insets = useSafeAreaInsets();
@@ -84,7 +94,7 @@ const onDay = dark ? '#000000' : '#FFFFFF';
   const [customSpecs, setCustomSpecs] = useState<string[]>([]);
   const [customAddSpec, setCustomAddSpec] = useState('');
   const [customEditSpec, setCustomEditSpec] = useState('');
-  const [staffList, setStaffList] = useState<StaffMember[]>([]);
+  const [staffList, setStaffList] = useState<EditableStaffMember[]>([]);
   const [loadingTeam, setLoadingTeam] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -100,7 +110,7 @@ const onDay = dark ? '#000000' : '#FFFFFF';
   const [credFilter, setCredFilter] = useState<'all' | 'reception' | 'staff' | 'active'>('all');
 
   // Edit Staff Credentials State
-  const [editingMember, setEditingMember] = useState<StaffMember | null>(null);
+  const [editingMember, setEditingMember] = useState<EditableStaffMember | null>(null);
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
   const [editEmail, setEditEmail] = useState('');
@@ -109,6 +119,9 @@ const onDay = dark ? '#000000' : '#FFFFFF';
   const [editLoginId, setEditLoginId] = useState('');
   const [editPassword, setEditPassword] = useState('');
   const [editShowPassword, setEditShowPassword] = useState(false);
+  const [editShift, setEditShift] = useState('');
+  const [editCommission, setEditCommission] = useState('');
+  const [editIncome, setEditIncome] = useState('');
   const [editIsActive, setEditIsActive] = useState(true);
 
   // Add Staff Modal State
@@ -169,7 +182,7 @@ const onDay = dark ? '#000000' : '#FFFFFF';
     });
   };
 
-  const handleOpenEditModal = (member: StaffMember) => {
+  const handleOpenEditModal = (member: EditableStaffMember) => {
     setEditingMember(member);
     setEditName(member.name);
     setEditPhone(member.phone || '');
@@ -181,10 +194,13 @@ const onDay = dark ? '#000000' : '#FFFFFF';
     setEditLoginId(member.loginId || '');
     setEditPassword('');
     setEditShowPassword(false);
+    setEditShift(member.workingShift ?? '');
+    setEditCommission(String(member.commissionPct ?? ''));
+    setEditIncome(String(member.monthlyIncome ?? ''));
     setEditIsActive(member.isActive !== false);
   };
 
-  const handleDelete = (member: StaffMember) => {
+  const handleDelete = (member: EditableStaffMember) => {
   Alert.alert('Delete member', `Remove ${member.name}? They will no longer be able to log in.`, [
     { text: 'Cancel', style: 'cancel' },
     {
@@ -217,6 +233,14 @@ const onDay = dark ? '#000000' : '#FFFFFF';
     if (editPassword && editPassword.length < 8) {
       return Alert.alert('Password too short', 'Use at least 8 characters, or leave it blank to keep the current one.');
     }
+    const commission = editCommission.replace(/%$/, '').trim();
+    const income = editIncome.replace(/[₹,]/g, '').trim();
+    if (commission && (!Number.isFinite(Number(commission)) || Number(commission) < 0 || Number(commission) > 100)) {
+      return Alert.alert('Invalid commission', 'Enter a rate between 0 and 100.');
+    }
+    if (income && (!Number.isFinite(Number(income)) || Number(income) < 0)) {
+      return Alert.alert('Invalid income', 'Enter a nonnegative amount.');
+    }
     setSaving(true);
     try {
       const updated = await updateEmployee(editingMember.id, {
@@ -227,6 +251,9 @@ const onDay = dark ? '#000000' : '#FFFFFF';
         email: editEmail.trim(),
         loginId: editLoginId.trim(),
         isActive: editIsActive,
+        ...(editShift ? { workingShift: editShift } : {}),
+        ...(commission ? { commissionPct: Number(commission) } : {}),
+        ...(income ? { monthlyIncome: Number(income) } : {}),
         ...(editPassword ? { password: editPassword } : {}),
       });
       const member = toMember(updated);
@@ -283,7 +310,7 @@ const teamStaff = useMemo(
         password: finalPassword,
         workingShift: shiftInput,
         commissionPct: Number.isFinite(pct) ? pct : 20,
-                ...(Number.isFinite(income) ? { monthlyIncome: income } : {}),
+        monthlyIncome: Number.isFinite(income) ? income : 0,
       });
       const member = toMember(created);
       setStaffList((prev) => [member, ...prev]);
@@ -385,11 +412,11 @@ const teamStaff = useMemo(
                 }
               >
                 <LinearGradient
-                  colors={theme.buttonGradient}
-                  start={{ x: 0.5, y: 0 }}
-                  end={{ x: 0.5, y: 1 }}
-                  style={styles.rowStripe}
-                />
+  colors={dark ? ['#FFFFFF', '#FFFFFF'] : theme.buttonGradient}
+  start={{ x: 0.5, y: 0 }}
+  end={{ x: 0.5, y: 1 }}
+  style={styles.rowStripe}
+/>
                 <Text style={styles.staffName} numberOfLines={1}>
                   {member.name}
                 </Text>
@@ -734,7 +761,7 @@ const teamStaff = useMemo(
                 onChangeText={setCommissionInput}
               />
               {/* Income */}
-                           <Text style={styles.inputLabel}>INCOME</Text>
+                          <Text style={styles.inputLabel}>MONTHLY SALARY</Text>
               <TextInput
                 style={styles.modalInput}
                 placeholder="e.g. ₹8,400"
@@ -903,6 +930,41 @@ const teamStaff = useMemo(
                   <Feather name={editShowPassword ? 'eye-off' : 'eye'} size={17} color={theme.textMuted} />
                 </TouchableOpacity>
               </View>
+
+              {/* Working Shift Timing */}
+              <Text style={styles.inputLabel}>WORKING SHIFT</Text>
+              <View style={styles.chipsRow}>
+                {(editShift && !SHIFT_OPTIONS.includes(editShift) ? [...SHIFT_OPTIONS, editShift] : SHIFT_OPTIONS).map((shift) => (
+                  <TouchableOpacity
+                    key={shift}
+                    style={[styles.chip, editShift === shift && styles.chipActive]}
+                    onPress={() => setEditShift(shift)}
+                  >
+                    {editShift === shift && <GradFill />}
+                    <Text style={[styles.chipText, editShift === shift && styles.chipTextActive]}>{shift}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Commission Rate */}
+              <Text style={styles.inputLabel}>COMMISSION RATE</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="e.g. 20%"
+                placeholderTextColor={ph}
+                value={editCommission}
+                onChangeText={setEditCommission}
+              />
+              {/* Income */}
+                           <Text style={styles.inputLabel}>MONTHLY SALARY</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="e.g. ₹8,400 per month"
+                placeholderTextColor={ph}
+                value={editIncome}
+                onChangeText={setEditIncome}
+                keyboardType="numeric"
+              />
 
               {/* Account Status Toggle Switch */}
               <View style={styles.accountStatusRow}>
@@ -1299,7 +1361,12 @@ generatedIdBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: t
     /* Credentials tab cards */
     credFilterRow: { flexDirection: 'row', flexWrap: 'nowrap', gap: 6, marginBottom: spacing.md },
     credFilterPill: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: theme.card, borderWidth: 1, borderColor: border, overflow: 'hidden', flexShrink: 1 },
-credFilterPillActive: { borderColor: 'transparent' },
+credFilterPillActive: {
+  borderWidth: 0,
+  paddingHorizontal: 11,
+  paddingVertical: 8,
+  backgroundColor: theme.mode === 'dark' ? '#FFFFFF' : 'transparent',
+},
 credFilterPillText: { fontSize: 10.5, fontWeight: '600', color: rose },
 credFilterPillTextActive: { color: onGrad, fontWeight: '700' },
 credMemberCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, marginBottom: 14, borderRadius: 24, backgroundColor: theme.surface, boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.28)' },

@@ -42,6 +42,8 @@ const OPTIONS: { mode: ThemeMode; label: string; hint: string }[] = [
   { mode: 'light', label: 'Light theme', hint: 'Clean white background' },
 ];
 
+const CARD_CREAM = '#F7EBDD';
+const CARD_INK = '#49313A';
 const LOGOUT_GRADIENT = ['#C27D88', '#6b4a3a', '#B56B78'] as const;
 
 export function ProfileScreen() {
@@ -90,7 +92,14 @@ const subtitle =
   const styles = useMemo(() => makeStyles(t), [t]);
   const { mode, setMode } = useThemeMode();
   const insets = useSafeAreaInsets();
-
+const dark = t.mode === 'dark';
+const ph = dark ? t.textMuted : brand.rose;
+const onGrad = dark ? '#000000' : '#FFFFFF';
+const grad = (t.mode === 'color' ? LOGOUT_GRADIENT : dark ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient) as unknown as readonly [string, string, ...string[]];
+const iconInk = dark ? '#FFFFFF' : t.mode === 'light' ? '#000000' : CARD_INK;
+const GradFill = () => (
+  <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
+);
   const currentThemeLabel = useMemo(() => {
     const found = OPTIONS.find((o) => o.mode === mode);
     return found ? found.label : 'Color theme';
@@ -161,7 +170,7 @@ const subtitle =
                 accessibilityRole="button"
                 accessibilityLabel="Go back"
                 onPress={() => navigation.goBack()}
-                style={[styles.backBtn, { backgroundColor: t.surface, borderColor: t.divider }]}
+                style={[styles.backBtn, { backgroundColor: t.card, borderWidth: 0 }]}
               >
                 <Ionicons name="arrow-back" size={20} color={t.text} />
               </PressableScale>
@@ -180,14 +189,13 @@ const subtitle =
               <Text style={styles.subtitle}>{subtitle}</Text>
             </View>
             <LinearGradient
-              colors={t.mode === 'color' ? LOGOUT_GRADIENT : t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient}
-              locations={[0.2, 1]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.avatar}
-            >
-              <Text style={styles.avatarText}>{computedInitials}</Text>
-            </LinearGradient>
+ colors={grad}
+  start={{ x: 0, y: 0.5 }}
+  end={{ x: 1, y: 0.5 }}
+  style={styles.avatar}
+>
+  <Text style={styles.avatarText}>{computedInitials}</Text>
+</LinearGradient>
           </View>
         </FadeInView>
 
@@ -195,7 +203,7 @@ const subtitle =
 
           {/* Card 1: NAME */}
           <View style={styles.cardItem}>
-  <View style={styles.cardIconCircle}><Feather name="user" size={18} color={t.accent} /></View>
+  <View style={styles.cardIconCircle}><Feather name="user" size={18} color={iconInk} /></View>
   <View style={styles.cardTextCol}>
     <Text style={styles.cardLabel}>NAME</Text>
     <Text style={styles.cardValue}>{profileName}</Text>
@@ -204,7 +212,7 @@ const subtitle =
 
           {/* Card 2: USERNAME / EMAIL */}
           <View style={styles.cardItem}>
-  <View style={styles.cardIconCircle}><Feather name="at-sign" size={18} color={t.accent} /></View>
+  <View style={styles.cardIconCircle}><Feather name="at-sign" size={18} color={iconInk} /></View>
   <View style={styles.cardTextCol}>
     <Text style={styles.cardLabel}>{usernameLabel}</Text>
     <Text style={styles.cardValue}>{username}</Text>
@@ -213,7 +221,7 @@ const subtitle =
 
           {/* Card 3: ORGANISATION */}
           <View style={styles.cardItem}>
-  <View style={styles.cardIconCircle}><Feather name="briefcase" size={18} color={t.accent} /></View>
+  <View style={styles.cardIconCircle}><Feather name="briefcase" size={18} color={iconInk} /></View>
   <View style={styles.cardTextCol}>
     <Text style={styles.cardLabel}>ORGANISATION</Text>
     <Text style={styles.cardValue}>{profileOrg}</Text>
@@ -221,20 +229,22 @@ const subtitle =
 </View>
 
           {/* Card 4: PASSWORD */}
-          <TouchableOpacity
-            activeOpacity={0.85}
-            onPress={() => setIsPasswordModalOpen(true)}
-            style={styles.cardItem}
-          >
-            <View style={styles.cardIconCircle}>
-              <Feather name="lock" size={18} color={t.accent} />
-            </View>
-            <View style={styles.cardTextCol}>
-              <Text style={styles.cardLabel}>PASSWORD</Text>
-              <Text style={styles.cardValue}>Update password</Text>
-            </View>
-            <Feather name="chevron-right" size={18} color={t.textMuted} />
-          </TouchableOpacity>
+          {role === 'owner' && (
+            <TouchableOpacity
+              activeOpacity={0.85}
+              onPress={() => setIsPasswordModalOpen(true)}
+              style={styles.cardItem}
+            >
+              <View style={styles.cardIconCircle}>
+                <Feather name="lock" size={18} color={iconInk} />
+              </View>
+              <View style={styles.cardTextCol}>
+                <Text style={styles.cardLabel}>PASSWORD</Text>
+                <Text style={styles.cardValue}>Update password</Text>
+              </View>
+              <Feather name="chevron-right" size={18} color={CARD_INK} />
+            </TouchableOpacity>
+          )}
 
           {/* Card 5: THEME (with Dropdown Chevron) */}
           <TouchableOpacity
@@ -243,7 +253,7 @@ const subtitle =
             style={[styles.cardItem, isThemeExpanded && styles.cardItemExpanded]}
           >
             <View style={styles.cardIconCircle}>
-              <Feather name="droplet" size={18} color={t.accent} />
+              <Feather name="droplet" size={18} color={iconInk} />
             </View>
             <View style={styles.cardTextCol}>
               <Text style={styles.cardLabel}>THEME</Text>
@@ -252,7 +262,7 @@ const subtitle =
             <Feather
               name={isThemeExpanded ? 'chevron-up' : 'chevron-down'}
               size={18}
-              color={t.text}
+              color={CARD_INK}
             />
           </TouchableOpacity>
 
@@ -301,7 +311,7 @@ const subtitle =
             style={styles.logoutBtnOuter}
           >
             <LinearGradient
-              colors={t.mode === 'color' ? LOGOUT_GRADIENT : t.buttonGradient}
+              colors={grad}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
               style={styles.logoutGradient}
@@ -316,98 +326,98 @@ const subtitle =
       {/* ============================================================ */}
       {/* MODAL 2: UPDATE PASSWORD                                     */}
       {/* ============================================================ */}
-      <Modal visible={isPasswordModalOpen} transparent animationType="slide">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <View style={styles.modalHeaderRow}>
-              <View>
-                <Text style={styles.modalEyebrow}>SECURITY CREDENTIALS</Text>
-                <Text style={styles.modalTitle}>Update Password</Text>
-              </View>
-              <TouchableOpacity
-                onPress={() => setIsPasswordModalOpen(false)}
-                style={styles.modalCloseBtn}
-              >
-                <Ionicons name="close" size={20} color={t.text} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
-              {/* Current Password */}
-              <Text style={styles.inputLabel}>CURRENT PASSWORD</Text>
-              <View style={styles.pwInputRow}>
-                <TextInput
-                  style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
-                  placeholder="Enter current password"
-                  placeholderTextColor={t.textMuted}
-                  secureTextEntry={!showCurrentPw}
-                  value={currentPw}
-                  onChangeText={setCurrentPw}
-                />
+      {role === 'owner' && (
+        <Modal visible={isPasswordModalOpen} transparent animationType="slide" onRequestClose={() => setIsPasswordModalOpen(false)}>
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalCard}>
+              <View style={styles.modalHeaderRow}>
+                <View>
+                  <Text style={styles.modalEyebrow}>SECURITY CREDENTIALS</Text>
+                  <Text style={styles.modalTitle}>Update Password</Text>
+                </View>
                 <TouchableOpacity
-                  onPress={() => setShowCurrentPw(!showCurrentPw)}
-                  style={styles.pwEyeBtn}
+                  onPress={() => setIsPasswordModalOpen(false)}
+                  style={styles.modalCloseBtn}
                 >
-                  <Feather name={showCurrentPw ? 'eye-off' : 'eye'} size={18} color={t.textMuted} />
+                  <Ionicons name="close" size={20} color={t.text} />
                 </TouchableOpacity>
               </View>
-
-              {/* New Password */}
-              <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>NEW PASSWORD</Text>
-              <View style={styles.pwInputRow}>
-                <TextInput
-                  style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
-                  placeholder="At least 6 characters"
-                  placeholderTextColor={t.textMuted}
-                  secureTextEntry={!showNewPw}
-                  value={newPw}
-                  onChangeText={setNewPw}
-                />
+  
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
+                {/* Current Password */}
+                <Text style={styles.inputLabel}>CURRENT PASSWORD</Text>
+                <View style={styles.pwInputRow}>
+                  <TextInput
+                    style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                    placeholder="Enter current password"
+                    placeholderTextColor={ph}
+                    secureTextEntry={!showCurrentPw}
+                    value={currentPw}
+                    onChangeText={setCurrentPw}
+                  />
+                  <TouchableOpacity
+                    onPress={() => setShowCurrentPw(!showCurrentPw)}
+                    style={styles.pwEyeBtn}
+                  >
+                    <Feather name={showCurrentPw ? 'eye-off' : 'eye'} size={18} color={t.textMuted} />
+                  </TouchableOpacity>
+                </View>
+  
+                {/* New Password */}
+                <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>NEW PASSWORD</Text>
+                <View style={styles.pwInputRow}>
+                  <TextInput
+                    style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                    placeholder="At least 6 characters"
+                    placeholderTextColor={ph}
+                    secureTextEntry={!showNewPw}
+                    value={newPw}
+                    onChangeText={setNewPw}
+                  />
+                  <TouchableOpacity
+                    onPress={() => setShowNewPw(!showNewPw)}
+                    style={styles.pwEyeBtn}
+                  >
+                    <Feather name={showNewPw ? 'eye-off' : 'eye'} size={18} color={t.textMuted} />
+                  </TouchableOpacity>
+                </View>
+  
+                {/* Confirm New Password */}
+                <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>CONFIRM NEW PASSWORD</Text>
+                <View style={styles.pwInputRow}>
+                  <TextInput
+                    style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                    placeholder="Re-enter new password"
+                    placeholderTextColor={ph}
+                    secureTextEntry={!showConfirmPw}
+                    value={confirmPw}
+                    onChangeText={setConfirmPw}
+                  />
+                  <TouchableOpacity
+                    onPress={() => setShowConfirmPw(!showConfirmPw)}
+                    style={styles.pwEyeBtn}
+                  >
+                    <Feather name={showConfirmPw ? 'eye-off' : 'eye'} size={18} color={t.textMuted} />
+                  </TouchableOpacity>
+                </View>
+              </ScrollView>
+  
+              <View style={styles.modalBtnRow}>
                 <TouchableOpacity
-                  onPress={() => setShowNewPw(!showNewPw)}
-                  style={styles.pwEyeBtn}
+                  style={styles.btnSecondary}
+                  onPress={() => setIsPasswordModalOpen(false)}
                 >
-                  <Feather name={showNewPw ? 'eye-off' : 'eye'} size={18} color={t.textMuted} />
+                  <Text style={styles.btnSecondaryText}>Cancel</Text>
                 </TouchableOpacity>
+                <TouchableOpacity style={styles.btnPrimary} onPress={handleSavePassword}>
+    <GradFill />
+    <Text style={styles.btnPrimaryText}>Update Password</Text>
+  </TouchableOpacity>
               </View>
-
-              {/* Confirm New Password */}
-              <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>CONFIRM NEW PASSWORD</Text>
-              <View style={styles.pwInputRow}>
-                <TextInput
-                  style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
-                  placeholder="Re-enter new password"
-                  placeholderTextColor={t.textMuted}
-                  secureTextEntry={!showConfirmPw}
-                  value={confirmPw}
-                  onChangeText={setConfirmPw}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowConfirmPw(!showConfirmPw)}
-                  style={styles.pwEyeBtn}
-                >
-                  <Feather name={showConfirmPw ? 'eye-off' : 'eye'} size={18} color={t.textMuted} />
-                </TouchableOpacity>
-              </View>
-            </ScrollView>
-
-            <View style={styles.modalBtnRow}>
-              <TouchableOpacity
-                style={styles.btnSecondary}
-                onPress={() => setIsPasswordModalOpen(false)}
-              >
-                <Text style={styles.btnSecondaryText}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.btnPrimary}
-                onPress={handleSavePassword}
-              >
-                <Text style={styles.btnPrimaryText}>Update Password</Text>
-              </TouchableOpacity>
             </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
 
       {/* ============================================================ */}
       {/* MODAL 3: LOGOUT CONFIRMATION                                  */}
@@ -451,8 +461,11 @@ const subtitle =
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (t: AppTheme) => {
+  const rose = t.mode === 'color' ? brand.rose : t.textMuted;
+  const border = t.mode === 'color' ? brand.purple : t.outline;
+  const onGrad = t.mode === 'dark' ? '#000000' : '#FFFFFF';
+  return StyleSheet.create({
     root: { flex: 1, backgroundColor: t.bg },
     scroll: { paddingHorizontal: spacing.md, paddingBottom: 150 },
     headerRow: {
@@ -474,24 +487,17 @@ const makeStyles = (t: AppTheme) =>
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: spacing.xs,
+      marginBottom: spacing.lg,
     },
     profileInfo: {
       flex: 1,
       marginRight: spacing.md,
     },
     avatar: {
-      width: 54,
-      height: 54,
-      borderRadius: 27,
-      alignItems: 'center',
-      justifyContent: 'center',
-      boxShadow: '0px 8px 16px rgba(43, 10, 59, 0.35)',
-    },
-    avatarText: {
-      fontFamily: fonts.sansBold,
-      fontSize: 17,
-      color: brand.white,
-    },
+  width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center',
+  boxShadow: '0px 8px 16px rgba(107, 74, 58, 0.3)',
+},
+    avatarText: { fontFamily: fonts.sansBold, fontSize: 17, color: onGrad },
     block: { marginTop: spacing.md },
     sectionHeaderRow: {
       flexDirection: 'row',
@@ -499,14 +505,9 @@ const makeStyles = (t: AppTheme) =>
       alignItems: 'center',
       marginBottom: 10,
     },
-    eyebrow: {
-      fontFamily: fonts.sans,
-      fontSize: 11,
-      letterSpacing: 2,
-      color: t.textMuted,
-    },
+    eyebrow: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: t.text },
     title: { fontFamily: fonts.heading, fontSize: 36, lineHeight: 44 },
-    subtitle: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted, marginTop: 2 },
+    subtitle: { fontFamily: fonts.sans, fontSize: 13, color: t.text, marginTop: 2 },
     editBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -522,63 +523,36 @@ const makeStyles = (t: AppTheme) =>
       color: t.accent,
     },
     /* Floating Cards matching uploaded image */
-    cardItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: t.surface,
-      borderRadius: 20,
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      marginBottom: 12,
-      borderWidth: 1,
-      borderColor: t.mode === 'dark' ? t.divider : 'transparent',
-      boxShadow: '0px 4px 14px rgba(43, 10, 59, 0.05)',
-      elevation: 2,
-    },
+   cardItem: {
+  flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 20,
+  paddingHorizontal: 16, paddingVertical: 14, marginBottom: 12, borderWidth: 0,
+  boxShadow: '0px 6px 16px rgba(107, 74, 58, 0.14)',
+},
     cardItemExpanded: {
       marginBottom: 6,
     },
-    cardIconCircle: {
-      width: 44,
-      height: 44,
-      borderRadius: 14,
-      backgroundColor: t.mode === 'dark' ? 'rgba(255, 255, 255, 0.08)' : '#F2E8F5',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: 14,
-    },
+   cardIconCircle: {
+  width: 44, height: 44, borderRadius: 14, marginRight: 14, alignItems: 'center', justifyContent: 'center',
+  backgroundColor: t.mode === 'color' ? CARD_CREAM : t.mode === 'dark' ? t.surface : '#F2F2F2',
+},
     cardTextCol: {
       flex: 1,
     },
-    cardLabel: {
-      fontFamily: fonts.sansBold,
-      fontSize: 9.5,
-      letterSpacing: 1.5,
-      color: t.textMuted,
-      marginBottom: 3,
-    },
-    cardValue: {
-      fontFamily: fonts.sansBold,
-      fontSize: 14.5,
-      color: t.text,
-    },
+    cardLabel: { fontFamily: fonts.sans, fontSize: 9.5, letterSpacing: 1.5, color: CARD_INK, marginBottom: 3 },
+    cardValue: { fontFamily: fonts.sansMedium, fontSize: 14.5, color: CARD_INK },
+
     themeOptionsContainer: {
       marginBottom: 14,
       marginTop: 2,
     },
     option: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 14,
-      padding: 14,
-      marginTop: 10,
-      borderRadius: 20,
-      borderWidth: 2,
-      borderColor: 'transparent',
-      backgroundColor: t.surface,
-      boxShadow: '0px 6px 16px rgba(104, 51, 124, 0.10)',
-    },
-    optionSelected: { borderColor: t.accent },
+  flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14, marginTop: 10, borderRadius: 20,
+  borderWidth: 2, borderColor: 'transparent', backgroundColor: '#FFFFFF',
+  boxShadow: '0px 6px 16px rgba(107, 74, 58, 0.12)',
+},
+optionLabel: { fontFamily: fonts.sansBold, fontSize: 16, color: CARD_INK },
+checkOff: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: '#E3D6D0' },
+    optionSelected: { borderColor: border },
     swatch: {
       width: 58,
       height: 58,
@@ -590,101 +564,36 @@ const makeStyles = (t: AppTheme) =>
     swatchBar: { width: 32, height: 14, borderRadius: 6 },
     swatchDot: { width: 14, height: 14, borderRadius: 7 },
     optionText: { flex: 1 },
-    optionLabel: { fontFamily: fonts.sansBold, fontSize: 16, color: t.text },
-    optionHint: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted, marginTop: 2 },
-    checkOn: {
-      width: 26,
-      height: 26,
-      borderRadius: 13,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: t.accent,
-    },
-    checkOff: {
-      width: 26,
-      height: 26,
-      borderRadius: 13,
-      borderWidth: 2,
-      borderColor: t.divider,
-    },
-    /* Logout button styled exactly like image with luxury horizontal gradient */
-    logoutBtnOuter: {
-      marginTop: spacing.md,
-      borderRadius: 20,
-      overflow: 'hidden',
-      boxShadow: '0px 6px 16px rgba(43, 10, 59, 0.28)',
-      elevation: 4,
-    },
-    logoutGradient: {
-      height: 50,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: spacing.lg,
-    },
-    logoutBtnText: {
-      fontFamily: fonts.sansBold,
-      fontSize: 15,
-      color: t.mode === 'dark' ? '#000000' : t.buttonText },
-    /* Modal styles */
-    modalBackdrop: {
-      flex: 1,
-      backgroundColor: 'rgba(0,0,0,0.5)',
-      justifyContent: 'flex-end',
-    },
-    modalCard: {
-      backgroundColor: t.surface,
-      borderTopLeftRadius: 28,
-      borderTopRightRadius: 28,
-      paddingHorizontal: spacing.lg,
-      paddingTop: spacing.lg,
-      paddingBottom: Platform.OS === 'ios' ? 36 : spacing.lg,
-      borderTopWidth: 1,
-      borderColor: t.divider,
-    },
+   
+    optionHint: { fontFamily: fonts.sans, fontSize: 13, color: rose, marginTop: 2 },
+checkOn: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: rose },
+
+
+logoutBtnOuter: { marginTop: spacing.md, borderRadius: radius.pill, overflow: 'hidden', boxShadow: '0px 8px 16px rgba(107, 74, 58, 0.3)' },
+logoutGradient: { height: 54, alignItems: 'center', justifyContent: 'center' },
+logoutBtnText: { fontFamily: fonts.sansBold, fontSize: 12, letterSpacing: 1.5, textTransform: 'uppercase', color: t.mode === 'color' ? CARD_CREAM : onGrad },
+
+/* Password modal, same look as the Staff modals */
+modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
+modalCard: {
+  backgroundColor: t.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30,
+  paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: Platform.OS === 'ios' ? 36 : spacing.xl,
+},
     modalHeaderRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'flex-start',
       marginBottom: spacing.md,
     },
-    modalEyebrow: {
-      fontFamily: fonts.sans,
-      fontSize: 10,
-      letterSpacing: 1.5,
-      color: t.textMuted,
-    },
-    modalTitle: {
-      fontFamily: fonts.heading,
-      fontSize: 22,
-      color: t.text,
-      marginTop: 2,
-    },
-    modalCloseBtn: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      backgroundColor: t.mode === 'dark' ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.05)',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    inputLabel: {
-      fontFamily: fonts.sans,
-      fontSize: 10.5,
-      letterSpacing: 1.2,
-      color: t.textMuted,
-      marginBottom: 6,
-    },
-    modalInput: {
-      backgroundColor: t.bg,
-      borderRadius: radius.md,
-      paddingHorizontal: spacing.md,
-      paddingVertical: Platform.OS === 'ios' ? 12 : 9,
-      fontSize: 14,
-      color: t.text,
-      borderWidth: 1,
-      borderColor: t.divider,
-      marginBottom: spacing.md,
-    },
+    modalEyebrow: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: t.text },
+modalTitle: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36, color: rose },
+modalCloseBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center' },
+inputLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.5, color: t.text, marginBottom: 6 },
+modalInput: {
+  backgroundColor: t.card, borderRadius: 14, paddingHorizontal: spacing.md,
+  paddingVertical: Platform.OS === 'ios' ? 12 : 9, fontSize: 12, color: t.text,
+  borderWidth: 1, borderColor: border, marginBottom: spacing.md,
+},
     pwInputRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -702,33 +611,15 @@ const makeStyles = (t: AppTheme) =>
       marginTop: spacing.sm,
     },
     btnSecondary: {
-      flex: 1,
-      paddingVertical: 13,
-      borderRadius: radius.pill,
-      backgroundColor: t.surface,
-      borderWidth: 1.5,
-      borderColor: t.divider,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    btnSecondaryText: {
-      fontFamily: fonts.sansBold,
-      fontSize: 14,
-      color: t.textMuted,
-    },
-    btnPrimary: {
-      flex: 1,
-      paddingVertical: 13,
-      borderRadius: radius.pill,
-      backgroundColor: t.mode === 'color' ? t.accent : t.buttonGradient[0],
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    btnPrimaryText: {
-      fontFamily: fonts.sansBold,
-      fontSize: 14,
-      color: t.mode === 'color' ? brand.white : t.buttonText,
-    },
+  flex: 1, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: t.card,
+  borderWidth: 1, borderColor: border, alignItems: 'center', justifyContent: 'center',
+},
+btnSecondaryText: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
+btnPrimary: {
+  flex: 1, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: 'transparent',
+  alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+},
+btnPrimaryText: { fontFamily: fonts.sansBold, fontSize: 14, color: onGrad },
     /* Logout Confirmation Modal Styles */
     logoutModalBackdrop: {
       flex: 1,
@@ -803,5 +694,5 @@ const makeStyles = (t: AppTheme) =>
       fontFamily: fonts.sansBold,
       fontSize: 14,
       color: brand.white,
-    },
-  });
+   },
+  }); };

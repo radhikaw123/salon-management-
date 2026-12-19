@@ -23,7 +23,7 @@ export function ConfirmDialog({ dialog, onClose }: Props) {
   const last = useRef<DialogState | null>(null);
   if (dialog) last.current = dialog;
   const shown = dialog ?? last.current;
-
+  const dark = t.mode === 'dark';
   return (
     <Modal
       visible={!!dialog}
@@ -47,12 +47,18 @@ export function ConfirmDialog({ dialog, onClose }: Props) {
               >
                 <Text style={styles.cancelText}>{shown.cancelLabel}</Text>
               </PressableScale>
-              <GradientButton
-                compact
-                title={shown.confirmLabel}
-                onPress={shown.onConfirm}
-                style={styles.confirm}
-              />
+              {dark ? (
+  <PressableScale
+    accessibilityRole="button"
+    accessibilityLabel={shown.confirmLabel}
+    onPress={shown.onConfirm}
+    style={styles.confirmDark}
+  >
+    <Text style={styles.confirmDarkText}>{shown.confirmLabel}</Text>
+  </PressableScale>
+) : (
+  <GradientButton compact title={shown.confirmLabel} onPress={shown.onConfirm} style={styles.confirm} />
+)}
             </View>
           </View>
         )}
@@ -64,20 +70,20 @@ export function ConfirmDialog({ dialog, onClose }: Props) {
 const makeStyles = (t: AppTheme) =>
   StyleSheet.create({
     overlay: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 24,
-      backgroundColor: 'rgba(43, 10, 59, 0.55)',
-    },
-    card: {
-      width: '100%',
-      maxWidth: 360,
-      padding: 22,
-      borderRadius: 24,
-      backgroundColor: t.surface,
-      boxShadow: '0px 16px 36px rgba(43, 10, 59, 0.4)',
-    },
+  flex: 1,
+  alignItems: 'center',
+  justifyContent: 'center',
+  padding: 24,
+  backgroundColor: 'transparent',
+},
+card: {
+  width: '100%',
+  maxWidth: 360,
+  padding: 22,
+  borderRadius: 24,
+  backgroundColor: t.surface,
+  boxShadow: '0px 16px 36px rgba(0, 0, 0, 0.25)',
+},
     title: { fontFamily: fonts.heading, fontSize: 24, color: t.text },
     message: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: t.textMuted, marginTop: 8 },
     row: { flexDirection: 'row', gap: 12, marginTop: 22 },
@@ -92,4 +98,13 @@ const makeStyles = (t: AppTheme) =>
     },
     cancelText: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
     confirm: { flex: 1 },
+    confirmDark: {
+  flex: 1,
+  height: 44,
+  alignItems: 'center',
+  justifyContent: 'center',
+  borderRadius: 16,
+  backgroundColor: '#FFFFFF',
+},
+confirmDarkText: { fontFamily: fonts.sansBold, fontSize: 14, color: '#000000' },
   });
