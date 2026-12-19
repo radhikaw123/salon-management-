@@ -10,7 +10,6 @@ import {
   TextInput,
   Image,
   Modal,
-  Switch,
   Platform,
   Keyboard,
   KeyboardAvoidingView,
@@ -27,18 +26,25 @@ import { SegmentedToggle } from '../../../shared/components/SegmentedToggle';
 import { PressableScale } from '../../../shared/components/PressableScale';
 import { GradientText } from '../../../shared/components/GradientText';
 import {
-  mockCategories,
-  mockServicesList,
   ServiceCategory,
   ServiceItem,
   formatRupee,
 } from '../../../shared/api/mockData';
 
-const CATEGORY_COLORS = [
-  '#F7E7CE', // Cream
-  '#A9BEA9', '#C8B6CD', '#D2BE98', '#A4BCC7', '#EABFA2',
-];
+import {
+  fetchCategories,
+  fetchServices,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+  createService,
+  updateService,
+  deleteService,
+  durationLabelToMinutes,
+  durationMinutesToLabel,
+} from '../../../shared/services/service.service';
 
+const SERVICE_PREVIEW_COUNT = 5;
 
 const SEGS = [
   { key: 'categories' as const, label: 'Categories' },
@@ -51,7 +57,7 @@ export const ServicesScreen = () => {
   const insets = useSafeAreaInsets();
 const dark = theme.mode === 'dark';
 const rose = theme.mode === 'color' ? brand.rose : theme.textMuted;
-const ph = dark ? theme.textMuted : brand.rose;
+const ph = theme.mode === 'color' ? brand.rose : theme.textMuted;
 const onGrad = dark ? '#000000' : '#FFFFFF';
 const grad = (theme.mode === 'color'
   ? ['#C27D88', '#6b4a3a', '#B56B78']
@@ -66,14 +72,88 @@ const filterGrad = (theme.mode === 'color'
 const FilterFill = () => (
   <LinearGradient colors={filterGrad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />
 );
+  const [servicesExpanded, setServicesExpanded] = useState(false);
   const [categoriesExpanded, setCategoriesExpanded] = useState(false);
   const [activeSegment, setActiveSegment] = useState<'categories' | 'serviceList'>('categories');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const searchInput = useRef<React.ComponentRef<typeof TextInput>>(null);
-  const [categories, setCategories] = useState<ServiceCategory[]>(mockCategories);
-  const [services, setServices] = useState<ServiceItem[]>(mockServicesList);
+ const [categories, setCategories] = useState<ServiceCategory[]>([]);
+const [services, setServices] = useState<ServiceItem[]>([]);
+const [loadingServices, setLoadingServices] = useState(true);
+
+const [categoryDescriptions, setCategoryDescriptions] =
+  useState<Record<string, string>>({});
+
+const [serviceDescriptions, setServiceDescriptions] =
+  useState<Record<string, string>>({});
+
+const loadServicesData = async () => {
+  try {
+    setLoadingServices(true);
+
+    const [categoryData, serviceData] = await Promise.all([
+      fetchCategories(),
+      fetchServices(),
+    ]);
+
+    const mappedCategories: ServiceCategory[] = categoryData.map(
+      (category) => ({
+        id: category.id,
+        name: category.name,
+        imageUrl: category.imageUrl ?? '',
+        serviceCount: serviceData.filter(
+          (service) =>
+            service.category.toLowerCase() ===
+            category.name.toLowerCase()
+        ).length,
+      })
+    );
+
+    const mappedServices: ServiceItem[] = serviceData.map((service) => ({
+      id: service.id,
+      name: service.name,
+      category: service.category,
+      price: service.price,
+      duration: durationMinutesToLabel(service.durationMins),
+      popular: service.isPopular,
+    }));
+
+    setCategories(mappedCategories);
+    setServices(mappedServices);
+
+    setCategoryDescriptions(
+      Object.fromEntries(
+        categoryData.map((category) => [
+          category.id,
+          category.description ?? '',
+        ])
+      )
+    );
+
+    setServiceDescriptions(
+      Object.fromEntries(
+        serviceData.map((service) => [
+          service.id,
+          service.description ?? '',
+        ])
+      )
+    );
+  } catch (error: any) {
+    Alert.alert(
+      'Unable to load services',
+      error?.response?.data?.message ??
+        'Please check your internet connection and try again.'
+    );
+  } finally {
+    setLoadingServices(false);
+  }
+};
+
+useEffect(() => {
+  loadServicesData();
+}, []);
 
   const categoryForm = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const serviceForm = useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -106,28 +186,24 @@ const FilterFill = () => (
     }
   };
   
-  const [selectedColor, setSelectedColor] = useState(CATEGORY_COLORS[0]);
 
   // Service Modal State (Add or Edit)
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
   const [editingService, setEditingService] = useState<ServiceItem | null>(null);
   const [serviceName, setServiceName] = useState('');
-  const [serviceCategory, setServiceCategory] = useState('Hair');
+  const [serviceCategory, setServiceCategory] = useState('');
   const [servicePrice, setServicePrice] = useState('');
   const [serviceDuration, setServiceDuration] = useState('60m');
   const [serviceDesc, setServiceDesc] = useState('');
-  const [isPopular, setIsPopular] = useState(true);
 
   // Open Edit Category Modal
   const handleOpenEditCategory = (category: ServiceCategory) => {
-    setEditingCategory(category);
-    setCategoryPhoto(category.imageUrl ?? null);
-    setCatName(category.name);
-    setCatDesc('');
-   
-    setSelectedColor(CATEGORY_COLORS[0]);
-    setIsCategoryModalOpen(true);
-  };
+  setEditingCategory(category);
+  setCategoryPhoto(category.imageUrl ?? null);
+  setCatName(category.name);
+  setCatDesc(categoryDescriptions[category.id] ?? '');
+  setIsCategoryModalOpen(true);
+};
 
   // Open Add Category Modal
   const handleOpenAddCategory = () => {
@@ -136,38 +212,53 @@ const FilterFill = () => (
     setCategoryPhoto(null);
     setCatDesc('');
     
-    setSelectedColor(CATEGORY_COLORS[0]);
     setIsCategoryModalOpen(true);
   };
 
   // Save Category (Create or Update)
-  const handleSaveCategory = () => {
-    if (!catName.trim()) return;
+  const handleSaveCategory = async () => {
+  if (!catName.trim()) {
+    Alert.alert('Required', 'Please enter a category name.');
+    return;
+  }
 
+  try {
     if (editingCategory) {
-      // Update existing
-      setCategories(
-        categories.map((c) =>
-          c.id === editingCategory.id
-            ? { ...c, name: catName.trim(), imageUrl: categoryPhoto ?? c.imageUrl }
-            : c
-        )
-      );
+      await updateCategory(editingCategory.id, {
+        name: catName.trim(),
+        description: catDesc.trim(),
+        imageUri: categoryPhoto,
+      });
     } else {
-      // Create new
-      setCategories([
-        ...categories,
-        {
-          id: `cat_${Date.now()}`,
-          name: catName.trim(),
-          serviceCount: 0,
-          imageUrl: categoryPhoto ?? 'https://images.unsplash.com/photo-1560869713-7d0a29430803?w=500&auto=format&fit=crop&q=60',
-        },
-      ]);
+      await createCategory({
+        name: catName.trim(),
+        description: catDesc.trim(),
+        imageUri: categoryPhoto,
+      });
     }
+
+    await loadServicesData();
+
     setIsCategoryModalOpen(false);
     setEditingCategory(null);
-  };
+    setCatName('');
+    setCatDesc('');
+    setCategoryPhoto(null);
+
+    Alert.alert(
+      'Success',
+      editingCategory
+        ? 'Category updated successfully.'
+        : 'Category created successfully.'
+    );
+  } catch (error: any) {
+    Alert.alert(
+      'Unable to save category',
+      error?.response?.data?.message ??
+        'Please try again.'
+    );
+  }
+};
 
   // Delete Category
   const handleDeleteCategory = (id: string) => {
@@ -176,11 +267,24 @@ const FilterFill = () => (
       {
         text: 'Delete',
         style: 'destructive',
-        onPress: () => {
-          setCategories((current) => current.filter((item) => item.id !== id));
-          setIsCategoryModalOpen(false);
-          setEditingCategory(null);
-        },
+        onPress: async () => {
+  try {
+    await deleteCategory(id);
+
+    await loadServicesData();
+
+    setIsCategoryModalOpen(false);
+    setEditingCategory(null);
+
+    Alert.alert('Success', 'Category deleted successfully.');
+  } catch (error: any) {
+    Alert.alert(
+      'Unable to delete category',
+      error?.response?.data?.message ??
+        'Please try again.'
+    );
+  }
+},
       },
     ]);
   };
@@ -195,63 +299,95 @@ const FilterFill = () => (
 
   // Open Edit Service Modal
   const handleOpenEditService = (service: ServiceItem) => {
-    setEditingService(service);
-    setServiceName(service.name);
-    setServiceCategory(service.category);
-    setServicePrice(service.price.toString());
-    setServiceDuration(service.duration);
-    setServiceDesc('');
-    setIsPopular(!!service.popular);
-    setIsServiceModalOpen(true);
-  };
+  setEditingService(service);
+  setServiceName(service.name);
+  setServiceCategory(service.category);
+  setServicePrice(service.price.toString());
+  setServiceDuration(service.duration);
+  setServiceDesc(serviceDescriptions[service.id] ?? '');
+  setIsServiceModalOpen(true);
+};
 
   // Open Add Service Modal
   const handleOpenAddService = () => {
     setEditingService(null);
     setServiceName('');
-    setServiceCategory(selectedCategoryFilter || 'Hair');
+   setServiceCategory(
+  selectedCategoryFilter || categories[0]?.name || ''
+);
     setServicePrice('2500');
     setServiceDuration('1h');
     setServiceDesc('');
-    setIsPopular(true);
     setIsServiceModalOpen(true);
   };
 
   // Save Service (Create or Update)
-  const handleSaveService = () => {
-    if (!serviceName.trim()) return;
+  const handleSaveService = async () => {
+  const name = serviceName.trim();
+  const price = Number(servicePrice);
+  const durationMins = durationLabelToMinutes(serviceDuration);
+
+  if (!name) {
+    Alert.alert('Required', 'Please enter a service name.');
+    return;
+  }
+
+  if (!serviceCategory.trim()) {
+    Alert.alert('Required', 'Please select a category.');
+    return;
+  }
+
+  if (!servicePrice.trim() || !Number.isFinite(price) || price <= 0) {
+    Alert.alert('Invalid price', 'Please enter a valid service price.');
+    return;
+  }
+
+  if (!durationMins || durationMins <= 0) {
+    Alert.alert('Invalid duration', 'Please enter a valid duration.');
+    return;
+  }
+
+  try {
+    const payload = {
+      name,
+      category: serviceCategory,
+      description: serviceDesc.trim(),
+      durationMins,
+      bufferMins: 0,
+      price,
+      isPopular: editingService?.popular ?? false,
+      isActive: true,
+    };
 
     if (editingService) {
-      setServices(
-        services.map((s) =>
-          s.id === editingService.id
-            ? {
-                ...s,
-                name: serviceName.trim(),
-                category: serviceCategory,
-                price: Number(servicePrice) || s.price,
-                duration: serviceDuration,
-                popular: isPopular,
-              }
-            : s
-        )
-      );
+      await updateService(editingService.id, payload);
     } else {
-      setServices([
-        ...services,
-        {
-          id: `srv_${Date.now()}`,
-          name: serviceName.trim(),
-          category: serviceCategory,
-          duration: serviceDuration,
-          price: Number(servicePrice) || 2000,
-          popular: isPopular,
-        },
-      ]);
+      await createService(payload);
     }
+
+    await loadServicesData();
+
     setIsServiceModalOpen(false);
     setEditingService(null);
-  };
+    setServiceName('');
+    setServicePrice('');
+    setServiceDuration('60m');
+    setServiceDesc('');
+
+    Alert.alert(
+      'Success',
+      editingService
+        ? 'Service updated successfully.'
+        : 'Service created successfully.'
+    );
+  } catch (error: any) {
+    Alert.alert(
+      'Unable to save service',
+      error?.response?.data?.message ??
+        'Please try again.'
+    );
+  }
+};
 
   // Delete Service
   const handleDeleteService = (id: string) => {
@@ -260,11 +396,24 @@ const FilterFill = () => (
       {
         text: 'Delete',
         style: 'destructive',
-        onPress: () => {
-          setServices((current) => current.filter((item) => item.id !== id));
-          setIsServiceModalOpen(false);
-          setEditingService(null);
-        },
+        onPress: async () => {
+  try {
+    await deleteService(id);
+
+    await loadServicesData();
+
+    setIsServiceModalOpen(false);
+    setEditingService(null);
+
+    Alert.alert('Success', 'Service deleted successfully.');
+  } catch (error: any) {
+    Alert.alert(
+      'Unable to delete service',
+      error?.response?.data?.message ??
+        'Please try again.'
+    );
+  }
+},
       },
     ]);
   };
@@ -291,6 +440,7 @@ const FilterFill = () => (
 
     return matchesCategory && matchesSearch;
   });
+  const visibleServices = servicesExpanded ? filteredServices : filteredServices.slice(0, SERVICE_PREVIEW_COUNT);
 
   return (
     <View style={styles.screen}>
@@ -350,7 +500,7 @@ const FilterFill = () => (
                     activeOpacity={0.88}
                     onPress={() => handleCategoryCardPress(cat.name)}
                   >
-                    <Image source={{ uri: cat.imageUrl }} style={styles.categoryImage} />
+                    {cat.imageUrl ? <Image source={{ uri: cat.imageUrl }} style={styles.categoryImage} /> : null}
                     <View style={styles.categoryOverlay}>
   <View style={styles.categoryHeader}>
     <View style={styles.actionIconCircle}>
@@ -448,7 +598,7 @@ const FilterFill = () => (
             {/* Showing Count Indicator */}
             <View style={styles.countRow}>
   <Text style={styles.showingText}>
-    Showing <Text style={{ fontWeight: '700' }}>{filteredServices.length} services</Text>
+    Showing <Text style={{ fontWeight: '700' }}>{visibleServices.length} of {filteredServices.length} services</Text>
     {selectedCategoryFilter && selectedCategoryFilter !== 'All' ? ` in ${selectedCategoryFilter}` : ''}
   </Text>
   <TouchableOpacity onPress={handleOpenAddService} activeOpacity={0.8} style={styles.addBtnWrap}>
@@ -460,7 +610,7 @@ const FilterFill = () => (
 </View>
 
             {/* Service Rows */}
-            {filteredServices.map((service) => (
+            {visibleServices.map((service) => (
               <TouchableOpacity key={service.id} style={styles.serviceRow} onPress={() => handleOpenEditService(service)} activeOpacity={0.8}>
   <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.serviceAvatar}>
     <Text style={styles.serviceAvatarText}>{service.name.charAt(0)}</Text>
@@ -480,6 +630,13 @@ const FilterFill = () => (
   </View>
 </TouchableOpacity>
             ))}
+            {filteredServices.length > SERVICE_PREVIEW_COUNT && (
+              <LoadMoreButton
+                remaining={servicesExpanded ? 0 : filteredServices.length - SERVICE_PREVIEW_COUNT}
+                expanded={servicesExpanded}
+                onPress={() => setServicesExpanded(value => !value)}
+              />
+            )}
           </View>
         )}
 
@@ -565,27 +722,6 @@ const FilterFill = () => (
                 </View>
               </View>
 
-              {/* Icon Selector */}
-              
-
-              {/* Card Colour Selector */}
-              <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>CARD COLOUR</Text>
-              <View style={styles.colorSelectionRow}>
-                {CATEGORY_COLORS.map((hexColor) => (
-                  <TouchableOpacity
-                    key={hexColor}
-                    style={[
-                      styles.colorSwatchRing,
-                      selectedColor === hexColor && styles.colorSwatchRingActive,
-                    ]}
-                    onPress={() => setSelectedColor(hexColor)}
-                    activeOpacity={0.8}
-                  >
-                    <View style={[styles.colorSwatchDot, { backgroundColor: hexColor }]} />
-                  </TouchableOpacity>
-                ))}
-              </View>
-
               {/* Modal Buttons */}
               <View style={styles.modalButtonRow}>
                 <TouchableOpacity
@@ -660,23 +796,34 @@ const FilterFill = () => (
 
               <Text style={styles.inputLabel}>CATEGORY</Text>
               <View style={styles.filterWrap}>
-  {[{ id: 'all', name: 'All', label: `All (${services.length})` },
-    ...categories.map((cat) => {
-      const n = services.filter((s) => s.category.toLowerCase() === cat.name.toLowerCase()).length;
-      return { id: cat.id, name: cat.name, label: `${cat.name} (${n > 0 ? n : cat.serviceCount})` };
-    })].map((f) => {
-    const on = f.name === 'All'
-      ? !selectedCategoryFilter || selectedCategoryFilter === 'All'
-      : selectedCategoryFilter?.toLowerCase() === f.name.toLowerCase();
+  {categories.map((cat) => {
+    const count = services.filter(
+      (service) =>
+        service.category.toLowerCase() === cat.name.toLowerCase()
+    ).length;
+
+    const selected =
+      serviceCategory.toLowerCase() === cat.name.toLowerCase();
+
     return (
       <TouchableOpacity
-        key={f.id}
-        style={[styles.filterPill, on && styles.filterPillActive]}
-        onPress={() => setSelectedCategoryFilter(f.name)}
+        key={cat.id}
+        style={[
+          styles.filterPill,
+          selected && styles.filterPillActive,
+        ]}
+        onPress={() => setServiceCategory(cat.name)}
         activeOpacity={0.8}
       >
-        {on && <FilterFill />}
-        <Text style={[styles.filterPillText, on && styles.filterPillTextActive]}>{f.label}</Text>
+        {selected && <FilterFill />}
+        <Text
+          style={[
+            styles.filterPillText,
+            selected && styles.filterPillTextActive,
+          ]}
+        >
+          {cat.name} ({count})
+        </Text>
       </TouchableOpacity>
     );
   })}
@@ -715,6 +862,7 @@ const FilterFill = () => (
                     style={[styles.chip, serviceDuration === chip && styles.chipActive]}
                     onPress={() => setServiceDuration(chip)}
                   >
+                    {serviceDuration === chip && <FilterFill />}
                     <Text style={[styles.chipText, serviceDuration === chip && styles.chipTextActive]}>
                       {chip}
                     </Text>
@@ -731,17 +879,6 @@ const FilterFill = () => (
                 value={serviceDesc}
                 onChangeText={setServiceDesc}
               />
-
-              {/* Popular Toggle */}
-              <View style={styles.toggleRow}>
-                <Text style={styles.toggleLabel}>Mark as popular</Text>
-                <Switch
-                  value={isPopular}
-                  onValueChange={setIsPopular}
-                  trackColor={{ false: theme.divider, true: theme.accent }}
-                  thumbColor={theme.mode === 'dark' ? '#000000' : colors.white}
-                />
-              </View>
 
               {/* Action Buttons */}
               <View style={styles.modalButtonRow}>
@@ -1049,26 +1186,6 @@ photoHelpText: { fontSize: 10, color: rose, lineHeight: 14 },
     },
     iconSelectCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: theme.card, justifyContent: 'center', alignItems: 'center', borderWidth: 1.5, borderColor: 'transparent' },
 iconSelectCircleActive: { borderColor: border },
-    colorSelectionRow: {
-      flexDirection: 'row',
-      gap: 10,
-      marginBottom: spacing.lg,
-    },
-    colorSwatchRing: {
-      width: 34,
-      height: 34,
-      borderRadius: 17,
-      borderWidth: 2,
-      borderColor: 'transparent',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    colorSwatchRingActive: { borderColor: border },
-    colorSwatchDot: {
-      width: 26,
-      height: 26,
-      borderRadius: 13,
-    },
     modalButtonRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -1134,27 +1251,12 @@ btnSecondaryText: { fontSize: 13, fontWeight: '700', color: theme.text },
       borderWidth: 1,
       borderColor: theme.divider,
     },
-    chipActive: {
-      backgroundColor: theme.accent,
-      borderColor: theme.accent,
-    },
+    chipActive: { overflow: 'hidden', borderColor: 'transparent' },
     chipText: {
       fontSize: 11,
       color: theme.text,
       fontWeight: '600',
     },
     chipTextActive: { color: onGrad },
-    toggleRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: spacing.lg,
-      paddingVertical: 4,
-    },
-    toggleLabel: {
-      fontSize: 14,
-      fontWeight: '600',
-      color: theme.text,
-    },
   });
 };

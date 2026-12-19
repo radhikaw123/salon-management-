@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, StatusBar, LayoutAnimation } from 'react-native';
+import { View, Text, ScrollView, TextInput, StyleSheet, StatusBar, LayoutAnimation } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { brand, fonts, gradients, spacing, useTheme, type AppTheme } from '@/shared/theme';
 import { GradientText } from '@/shared/components/GradientText';
 import { WorkspaceHeader } from '@/shared/components/WorkspaceHeader';
-import { PillRow } from '@/shared/components/PillRow';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { SegmentedToggle } from '@/shared/components/SegmentedToggle';
 import { SearchField } from '@/shared/components/SearchField';
@@ -105,23 +104,13 @@ export function AppointmentsScreen() {
     { key: 'queue' as const, label: 'Live Queue', badge: countWaiting(todays) },
   ];
 
-  // date and staff narrow the list first; the status pills count inside that
+  // Scope appointments by date and staff before applying status and search.
   const scoped = useMemo(
     () =>
       items.filter(
         (a) => (day === 'all' || a.dayOffset === Number(day)) && (staff === 'all' || a.staff === staff),
       ),
     [items, day, staff],
-  );
-
-  const counts = useMemo(
-    () => ({
-      all: scoped.length,
-      upcoming: scoped.filter((a) => matches(a, 'upcoming')).length,
-      confirmed: scoped.filter((a) => matches(a, 'confirmed')).length,
-      checked_in: scoped.filter((a) => matches(a, 'checked_in')).length,
-    }),
-    [scoped],
   );
 
   const list = useMemo(() => {
@@ -140,13 +129,6 @@ export function AppointmentsScreen() {
   const visible = showAll ? list : list.slice(0, PREVIEW);
   // the calendar shows one day: the picked date, or today when "All dates" is picked
   const calendarList = list.filter((a) => a.dayOffset === (day === 'all' ? 0 : Number(day)));
-
-  const pills: { key: StatusFilter; label: string }[] = [
-    { key: 'all', label: `All ${counts.all}` },
-    { key: 'upcoming', label: `Upcoming ${counts.upcoming}` },
-    { key: 'confirmed', label: `Confirmed ${counts.confirmed}` },
-    { key: 'checked_in', label: `Checked In ${counts.checked_in}` },
-  ];
 
   const change = (id: string, next: AppointmentStatus) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -202,8 +184,13 @@ export function AppointmentsScreen() {
               onPress={() => (view === 'queue' ? setWalkInOpen(true) : setAddOpen(true))}
               style={styles.addWrap}
             >
-              <LinearGradient colors={gradients.button} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.add}>
-                <Feather name="plus" size={16} color={brand.white} />
+              <LinearGradient
+  colors={t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.mode === 'light' ? ['#000000', '#000000'] : gradients.button}
+  start={{ x: 0, y: 0.5 }}
+  end={{ x: 1, y: 0.5 }}
+  style={styles.add}
+>
+                <Feather name="plus" size={16} color={t.mode === 'dark' ? '#000000' : brand.white} />
                 <Text style={styles.addText}>{view === 'queue' ? 'Walk-in' : 'Add'}</Text>
               </LinearGradient>
             </PressableScale>
@@ -218,16 +205,26 @@ export function AppointmentsScreen() {
           <LiveQueueView appointments={todays} />
         ) : (
           <>
-        <FadeInView delay={60} style={styles.block}>
-          <PillRow options={pills} value={status} onChange={setStatusFilter} />
-        </FadeInView>
-
         <FadeInView delay={120} style={styles.block}>
-          <SearchField
+          {t.mode === 'color' ? (
+            <View style={styles.colorSearch}>
+              <Feather name="search" size={18} color={brand.rose} />
+              <TextInput
+                style={styles.colorSearchInput}
+                value={query}
+                onChangeText={setQuery}
+                accessibilityLabel="Search customer name or phone"
+                placeholder="Search customer name or phone"
+                placeholderTextColor={brand.rose}
+              />
+            </View>
+          ) : (
+            <SearchField
             value={query}
             onChangeText={setQuery}
             placeholder="Search customer name or phone"
           />
+          )}
           <View style={styles.chipRow}>
             <FilterDropdown label={STAFF_OPTIONS.find((o) => o.key === staff)!.label} options={STAFF_OPTIONS} value={staff} onSelect={setStaff} />
             <FilterDropdown
@@ -249,7 +246,7 @@ export function AppointmentsScreen() {
 
         <FadeInView delay={240} style={styles.block}>
           <View style={styles.sectionRow}>
-            <Text style={styles.section}>Staff queue</Text>
+            <GradientText colors={t.headingGradient} style={styles.section}>Staff queue</GradientText>
           </View>
           <StaffQueue appointments={scoped} />
         </FadeInView>
@@ -257,7 +254,7 @@ export function AppointmentsScreen() {
         {layout === 'list' ? (
           <>
         <View style={[styles.sectionRow, styles.block]}>
-          <Text style={styles.section}>Appointment list</Text>
+          <GradientText colors={t.headingGradient} style={styles.section}>Appointment list</GradientText>
           <Text style={styles.count}>
             {list.length} {list.length === 1 ? 'appointment' : 'appointments'}
           </Text>
@@ -329,9 +326,11 @@ const makeStyles = (t: AppTheme) =>
     titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
     addWrap: { borderRadius: 22, boxShadow: '0px 8px 18px rgba(104, 51, 124, 0.3)' },
     add: { height: 44, paddingHorizontal: 18, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-    addText: { fontFamily: fonts.sansBold, fontSize: 14, color: brand.white },
+    addText: { fontFamily: fonts.sansBold, fontSize: 14, color: t.mode === 'dark' ? '#000000' : brand.white },
     titleBox: { flex: 1 },
     title: { fontFamily: fonts.heading, fontSize: 38, lineHeight: 46 },
+    colorSearch: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, minHeight: 46, backgroundColor: '#FFFFFF', borderRadius: 16, shadowColor: '#000000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.14, shadowRadius: 6, elevation: 4 },
+    colorSearchInput: { flex: 1, color: brand.rose, fontFamily: fonts.sans, fontSize: 14 },
     chipRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
     sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
     section: { fontFamily: fonts.heading, fontSize: 24, color: t.text, marginBottom: 6 },

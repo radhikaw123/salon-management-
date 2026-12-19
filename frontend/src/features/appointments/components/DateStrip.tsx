@@ -34,12 +34,7 @@ export function DateStrip({ value, onChange, hideAll = false }: Props) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {!hideAll && (
-        <Chip
-          active={value === 'all'}
-          onPress={() => onChange('all')}
-          styles={styles}
-          label="All dates"
-        />
+        <Chip active={value === 'all'} onPress={() => onChange('all')} styles={styles} gradient={t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient} label="All dates" />
       )}
       {days.map((d) => (
         <Chip
@@ -47,6 +42,7 @@ export function DateStrip({ value, onChange, hideAll = false }: Props) {
           active={value === d.key}
           onPress={() => onChange(d.key)}
           styles={styles}
+          gradient={t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient}
           top={d.top}
           date={String(d.date)}
           bottom={d.month}
@@ -60,13 +56,14 @@ type ChipProps = {
   active: boolean;
   onPress: () => void;
   styles: ReturnType<typeof makeStyles>;
+  gradient: readonly [string, string, ...string[]];
   label?: string;
   top?: string;
   date?: string;
   bottom?: string;
 };
 
-function Chip({ active, onPress, styles, label, top, date, bottom }: ChipProps) {
+function Chip({ active, onPress, styles, gradient, label, top, date, bottom }: ChipProps) {
   const inner = label ? (
     <Text style={[styles.allText, active && styles.textOn]}>{label}</Text>
   ) : (
@@ -85,12 +82,7 @@ function Chip({ active, onPress, styles, label, top, date, bottom }: ChipProps) 
       style={[styles.chip, !active && styles.chipIdle]}
     >
       {active ? (
-        <LinearGradient
-          colors={[brand.logoTo, brand.purple]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={styles.fill}
-        >
+        <LinearGradient colors={gradient} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.fill}>
           {inner}
         </LinearGradient>
       ) : (
@@ -100,17 +92,17 @@ function Chip({ active, onPress, styles, label, top, date, bottom }: ChipProps) 
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (t: AppTheme) => {
+  const rose = t.mode === 'color' ? brand.rose : t.textMuted;
+  const brown = t.mode === 'color' ? brand.purple : t.text;
+  return StyleSheet.create({
     row: { gap: 10, paddingVertical: 6, paddingHorizontal: 2 },
-    chip: { width: 66, height: 84, borderRadius: 18, overflow: 'hidden' },
-    chipIdle: {
-      backgroundColor: t.surface,
-      boxShadow: '0px 6px 14px rgba(104, 51, 124, 0.12)',
-    },
+    chip: { width: 64, height: 86, borderRadius: 20, overflow: 'hidden' },
+    chipIdle: { backgroundColor: t.surface, boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.2)' },
     fill: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
-    allText: { fontFamily: fonts.sansBold, fontSize: 13, color: t.text, textAlign: 'center' },
-    top: { fontFamily: fonts.sans, fontSize: 11, color: t.textMuted },
-    date: { fontFamily: fonts.heading, fontSize: 24, color: t.text },
-    textOn: { color: brand.white },
+    allText: { fontFamily: fonts.sansMedium, fontSize: 12, color: t.text, textAlign: 'center' },
+    top: { fontFamily: fonts.sans, fontSize: 11, color: rose },
+    date: { fontFamily: fonts.headingBold, fontSize: 24, color: brown },
+    textOn: { color: t.mode === 'dark' ? '#000000' : t.buttonText },
   });
+};
