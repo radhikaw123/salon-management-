@@ -1,16 +1,63 @@
-import { useCallback, useState } from 'react';
-import { initialCustomers, type Customer } from './mock';
+
+import { useCallback, useEffect, useState } from 'react';
+import { customersService } from './customers.service';
+import type { Customer, CustomerInput, AssignableEmployee } from './mock';
 
 export function useCustomers() {
-  const [items, setItems] = useState<Customer[]>(initialCustomers);
+  const [items, setItems] = useState<Customer[]>([]);
+  const [employees, setEmployees] = useState<AssignableEmployee[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const add = useCallback((customer: Omit<Customer, 'id'>) => {
-    setItems((previous) => [{ ...customer, id: `c${Date.now()}` }, ...previous]);
+  const refresh = useCallback(async () => {
+    try {
+      setError(null);
+      const customers = await customersService.getAll();
+      setItems(customers);
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.message || 'Unable to load customers.'
+      );
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const update = useCallback((id: string, patch: Partial<Customer>) => {
-    setItems((previous) => previous.map((customer) => (customer.id === id ? { ...customer, ...patch } : customer)));
+  const loadEmployees = useCallback(async () => {
+    try {
+      const result = await customersService.getEmployees();
+      setEmployees(result);
+    } catch {
+      setEmployees([]);
+    }
   }, []);
 
-  return { items, add, update };
+  useEffect(() => {
+    refresh();
+    loadEmployees();
+  }, [refresh, loadEmployees]);
+
+  const add = useCallback(async (customer: CustomerInput) => {
+    const created = await customersService.create(customer);
+    setItems(previous => [created, ...previous]);
+    return created;
+  }, []);
+
+  const update = useCallback(async (id: string, customer: CustomerInput) => {
+    const updated = await customersService.update(id, customer);
+    setItems(previous =>
+      previous.map(item => item.id === id ? updated : item)
+    );
+    return updated;
+  }, []);
+
+  return {
+    items,
+    employees,
+    loading,
+    error,
+    refresh,
+    add,
+    update,
+  };
 }

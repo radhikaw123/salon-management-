@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { brand, fonts, useTheme, type AppTheme } from '@/shared/theme';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { STAFF_NAMES } from '@/features/appointments/mock';
@@ -47,16 +48,21 @@ function Cell({ label, value, styles }: { label: string; value: string; styles: 
 export function CustomerCard({ customer: c, onOpen }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-  const accent = accentFor(c.staff);
+  const barColor = t.mode === 'color' ? brand.purple : t.text;
 
   return (
     <PressableScale accessibilityRole="button" accessibilityLabel={`Open ${c.name}`} onPress={onOpen} style={styles.card}>
-      <View style={[styles.bar, { backgroundColor: accent }]} />
+      <View style={[styles.bar, { backgroundColor: barColor }]} />
       <View style={styles.body}>
         <View style={styles.top}>
-          <View style={[styles.avatar, { backgroundColor: accent }]}>
+          <LinearGradient
+            colors={t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.avatarGradient}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={styles.avatar}
+          >
             <Text style={styles.avatarText}>{initials(c.name)}</Text>
-          </View>
+          </LinearGradient>
           <View style={styles.info}>
             <Text style={styles.name} numberOfLines={1}>{c.name}</Text>
             <Text style={styles.phone}>{c.phone}</Text>
@@ -94,7 +100,7 @@ const makeStyles = (t: AppTheme) =>
     body: { flex: 1, padding: 14 },
     top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     avatar: { width: 92, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-    avatarText: { fontFamily: fonts.heading, fontSize: 18, color: brand.white },
+    avatarText: { fontFamily: fonts.heading, fontSize: 18, color: t.mode === 'dark' ? '#000000' : brand.white },
     info: { flex: 1 },
     name: { fontFamily: fonts.heading, fontSize: 20, color: t.text },
     phone: { fontFamily: fonts.sans, fontSize: 12, color: t.textMuted, marginTop: 1 },

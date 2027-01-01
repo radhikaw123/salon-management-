@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { brand, fonts, useTheme, type AppTheme } from '@/shared/theme';
+import { brand, fonts, borderRadius, useTheme, type AppTheme } from '@/shared/theme';
+import { PressableScale } from '@/shared/components/PressableScale';
 import { StatusBadge } from '@/shared/components/StatusBadge';
 import { GradientButton } from '@/shared/components/GradientButton';
 import { formatRupees } from '@/features/staff/format';
@@ -24,19 +25,25 @@ type CardProps = {
 function Card({ initials: ini, name, sub, amount, foot, badge, children }: CardProps) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const dark = t.mode === 'dark';
   return (
     <View style={styles.card}>
-      <View style={styles.accent} />
+      <LinearGradient
+        colors={t.buttonGradient}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={styles.accent}
+      />
       <View style={styles.body}>
         <View style={styles.top}>
           <LinearGradient
-            colors={[brand.logoTo, brand.purple]}
-            start={{ x: 0.5, y: 0 }}
-            end={{ x: 0.5, y: 1 }}
-            style={styles.avatar}
-          >
-            <Text style={styles.avatarText}>{ini}</Text>
-          </LinearGradient>
+  colors={dark ? (['#FFFFFF', '#FFFFFF'] as const) : t.avatarGradient}
+  start={{ x: 0, y: 0.5 }}
+  end={{ x: 1, y: 0.5 }}
+  style={styles.avatar}
+>
+  <Text style={[styles.avatarText, dark && { color: '#000000' }]}>{ini}</Text>
+</LinearGradient>
           <View style={styles.mid}>
             <Text style={styles.name}>{name}</Text>
             <Text style={styles.sub}>{sub}</Text>
@@ -56,6 +63,8 @@ function Card({ initials: ini, name, sub, amount, foot, badge, children }: CardP
 }
 
 export function BillCard({ bill, onCheckout }: { bill: Bill; onCheckout: () => void }) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
   return (
     <Card
       initials={initials(bill.customer)}
@@ -66,12 +75,17 @@ export function BillCard({ bill, onCheckout }: { bill: Bill; onCheckout: () => v
       badge="UNPAID"
     >
       <View style={{ marginTop: 12 }}>
-        <GradientButton compact title="Checkout" onPress={onCheckout} />
+        {t.mode === 'dark' ? (
+          <PressableScale accessibilityRole="button" accessibilityLabel="Checkout" onPress={onCheckout} style={styles.whiteBtn}>
+            <Text style={styles.whiteBtnText}>Checkout</Text>
+          </PressableScale>
+        ) : (
+          <GradientButton compact title="Checkout" onPress={onCheckout} />
+        )}
       </View>
     </Card>
   );
 }
-
 const dayLabel = (n: number) => (n === 0 ? 'Today' : n === 1 ? 'Yesterday' : `${n} days ago`);
 
 export function InvoiceCard({ invoice: i }: { invoice: Invoice }) {
@@ -87,26 +101,30 @@ export function InvoiceCard({ invoice: i }: { invoice: Invoice }) {
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (t: AppTheme) => {
+  const rose = t.mode === 'color' ? brand.rose : t.textMuted;
+  return StyleSheet.create({
     card: {
       flexDirection: 'row',
       backgroundColor: t.surface,
       borderRadius: 22,
       overflow: 'hidden',
-      marginTop: 14,
-      boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
+      marginTop: 12,
+      boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.28)',
     },
-    accent: { width: 5, backgroundColor: brand.purple },
-    body: { flex: 1, padding: 16 },
+    accent: { width: 6 },
+    body: { flex: 1, padding: 14 },
     top: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     avatar: { width: 64, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
     avatarText: { fontFamily: fonts.heading, fontSize: 18, color: brand.white },
     mid: { flex: 1 },
-    name: { fontFamily: fonts.heading, fontSize: 21, color: t.text },
-    sub: { fontFamily: fonts.sans, fontSize: 12, color: t.textMuted, marginTop: 2 },
+    name: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 24, color: t.text },
+    sub: { fontFamily: fonts.sans, fontSize: 11, color: rose, marginTop: 2 },
     price: { fontFamily: fonts.sansBold, fontSize: 15, color: t.text },
-    divider: { height: StyleSheet.hairlineWidth, backgroundColor: t.divider, marginVertical: 12 },
+    divider: { height: 1, backgroundColor: t.mode === 'color' ? brand.cream : t.divider, marginVertical: 10 },
     footRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    foot: { fontFamily: fonts.sans, fontSize: 12, color: t.textMuted },
+    foot: { fontFamily: fonts.sans, fontSize: 11, color: rose },
+    whiteBtn: { height: 44, borderRadius: borderRadius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+whiteBtnText: { fontFamily: fonts.sansBold, fontSize: 15, color: '#000000' },
   });
+};

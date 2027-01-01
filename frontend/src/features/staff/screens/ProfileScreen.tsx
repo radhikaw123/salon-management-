@@ -10,6 +10,7 @@ import {
   Alert,
   TouchableOpacity,
   Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -328,7 +329,7 @@ const GradFill = () => (
       {/* ============================================================ */}
       {role === 'owner' && (
         <Modal visible={isPasswordModalOpen} transparent animationType="slide" onRequestClose={() => setIsPasswordModalOpen(false)}>
-          <View style={styles.modalBackdrop}>
+          <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
             <View style={styles.modalCard}>
               <View style={styles.modalHeaderRow}>
                 <View>
@@ -343,12 +344,12 @@ const GradFill = () => (
                 </TouchableOpacity>
               </View>
   
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 420 }}>
+              <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ maxHeight: 420, flexShrink: 1 }}>
                 {/* Current Password */}
                 <Text style={styles.inputLabel}>CURRENT PASSWORD</Text>
                 <View style={styles.pwInputRow}>
                   <TextInput
-                    style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                    style={[styles.modalInput, { flex: 1, marginBottom: 0, paddingRight: 48 }]}
                     placeholder="Enter current password"
                     placeholderTextColor={ph}
                     secureTextEntry={!showCurrentPw}
@@ -359,7 +360,7 @@ const GradFill = () => (
                     onPress={() => setShowCurrentPw(!showCurrentPw)}
                     style={styles.pwEyeBtn}
                   >
-                    <Feather name={showCurrentPw ? 'eye-off' : 'eye'} size={18} color={t.textMuted} />
+                    <Feather name={showCurrentPw ? 'eye-off' : 'eye'} size={19} color={brand.rose} />
                   </TouchableOpacity>
                 </View>
   
@@ -367,7 +368,7 @@ const GradFill = () => (
                 <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>NEW PASSWORD</Text>
                 <View style={styles.pwInputRow}>
                   <TextInput
-                    style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                    style={[styles.modalInput, { flex: 1, marginBottom: 0, paddingRight: 48 }]}
                     placeholder="At least 6 characters"
                     placeholderTextColor={ph}
                     secureTextEntry={!showNewPw}
@@ -378,7 +379,7 @@ const GradFill = () => (
                     onPress={() => setShowNewPw(!showNewPw)}
                     style={styles.pwEyeBtn}
                   >
-                    <Feather name={showNewPw ? 'eye-off' : 'eye'} size={18} color={t.textMuted} />
+                    <Feather name={showNewPw ? 'eye-off' : 'eye'} size={19} color={brand.rose} />
                   </TouchableOpacity>
                 </View>
   
@@ -386,7 +387,7 @@ const GradFill = () => (
                 <Text style={[styles.inputLabel, { marginTop: spacing.md }]}>CONFIRM NEW PASSWORD</Text>
                 <View style={styles.pwInputRow}>
                   <TextInput
-                    style={[styles.modalInput, { flex: 1, marginBottom: 0 }]}
+                    style={[styles.modalInput, { flex: 1, marginBottom: 0, paddingRight: 48 }]}
                     placeholder="Re-enter new password"
                     placeholderTextColor={ph}
                     secureTextEntry={!showConfirmPw}
@@ -397,7 +398,7 @@ const GradFill = () => (
                     onPress={() => setShowConfirmPw(!showConfirmPw)}
                     style={styles.pwEyeBtn}
                   >
-                    <Feather name={showConfirmPw ? 'eye-off' : 'eye'} size={18} color={t.textMuted} />
+                    <Feather name={showConfirmPw ? 'eye-off' : 'eye'} size={19} color={brand.rose} />
                   </TouchableOpacity>
                 </View>
               </ScrollView>
@@ -415,48 +416,52 @@ const GradFill = () => (
   </TouchableOpacity>
               </View>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
       )}
 
       {/* ============================================================ */}
       {/* MODAL 3: LOGOUT CONFIRMATION                                  */}
       {/* ============================================================ */}
-      <Modal visible={isLogoutModalOpen} transparent animationType="fade">
-        <View style={styles.logoutModalBackdrop}>
-          <View style={styles.logoutModalCard}>
-            <View style={styles.logoutIconBadge}>
-              <Feather name="log-out" size={24} color="#C0444F" />
-            </View>
+      <Modal visible={isLogoutModalOpen} transparent animationType="fade" onRequestClose={() => setIsLogoutModalOpen(false)}>
+  <View style={styles.logoutModalBackdrop}>
+    <View style={styles.logoutModalCard}>
+      <View style={styles.logoutIconBadge}>
+        <Feather name="log-out" size={26} color={t.mode === 'color' ? brand.danger : t.text} />
+      </View>
 
-            <Text style={styles.logoutModalTitle}>Log Out</Text>
-            <Text style={styles.logoutModalSubtitle}>
-              Are you sure you want to log out from Salonova? You will need to sign in again to access the owner workspace.
-            </Text>
+      <Text style={styles.logoutModalTitle}>Log Out</Text>
+      <Text style={styles.logoutModalSubtitle}>
+        Are you sure you want to log out from Salonova? You will need to sign in again to access the owner workspace.
+      </Text>
 
-            <View style={styles.logoutModalBtnRow}>
-              <TouchableOpacity
-                style={styles.logoutCancelBtn}
-                activeOpacity={0.8}
-                onPress={() => setIsLogoutModalOpen(false)}
-              >
-                <Text style={styles.logoutCancelBtnText}>Cancel</Text>
-              </TouchableOpacity>
+      <View style={styles.logoutModalBtnRow}>
+        <TouchableOpacity style={styles.logoutCancelBtn} activeOpacity={0.8} onPress={() => setIsLogoutModalOpen(false)}>
+          <Text style={styles.logoutCancelBtnText}>Cancel</Text>
+        </TouchableOpacity>
 
-              <TouchableOpacity
-                style={styles.logoutConfirmBtn}
-                activeOpacity={0.85}
-                onPress={async () => {
-                  setIsLogoutModalOpen(false);
-                  await performLogout();
-                }}
-              >
-                <Text style={styles.logoutConfirmBtnText}>Log Out</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        <TouchableOpacity
+          style={styles.logoutConfirmBtn}
+          activeOpacity={0.85}
+          onPress={async () => {
+            setIsLogoutModalOpen(false);
+            await performLogout();
+          }}
+        >
+          {t.mode === 'color' && (
+            <LinearGradient
+              colors={['#B03A4A', '#2E2A28', '#B03A4A']}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={StyleSheet.absoluteFill}
+            />
+          )}
+          <Text style={styles.logoutConfirmBtnText}>Log Out</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  </View>
+</Modal>
     </View>
   );
 }
@@ -576,6 +581,7 @@ logoutBtnText: { fontFamily: fonts.sansBold, fontSize: 12, letterSpacing: 1.5, t
 /* Password modal, same look as the Staff modals */
 modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
 modalCard: {
+  maxHeight: '95%', flexShrink: 1,
   backgroundColor: t.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30,
   paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: Platform.OS === 'ios' ? 36 : spacing.xl,
 },
@@ -602,13 +608,16 @@ modalInput: {
     pwEyeBtn: {
       position: 'absolute',
       right: 12,
-      top: 12,
-      padding: 4,
+      top: 0,
+      bottom: 0,
+      width: 28,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     modalBtnRow: {
       flexDirection: 'row',
       gap: 12,
-      marginTop: spacing.sm,
+      marginTop: 20,
     },
     btnSecondary: {
   flex: 1, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: t.card,
@@ -628,71 +637,15 @@ btnPrimaryText: { fontFamily: fonts.sansBold, fontSize: 14, color: onGrad },
       justifyContent: 'center',
       paddingHorizontal: spacing.lg,
     },
-    logoutModalCard: {
-      width: '100%',
-      maxWidth: 340,
-      backgroundColor: t.surface,
-      borderRadius: 24,
-      padding: spacing.xl,
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: t.divider,
-    },
-    logoutIconBadge: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      backgroundColor: 'rgba(192, 68, 79, 0.12)',
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginBottom: spacing.md,
-    },
-    logoutModalTitle: {
-      fontFamily: fonts.heading,
-      fontSize: 22,
-      color: t.text,
-      marginBottom: 6,
-      textAlign: 'center',
-    },
-    logoutModalSubtitle: {
-      fontFamily: fonts.sans,
-      fontSize: 13,
-      lineHeight: 18,
-      color: t.textMuted,
-      textAlign: 'center',
-      marginBottom: spacing.lg,
-    },
-    logoutModalBtnRow: {
-      flexDirection: 'row',
-      width: '100%',
-      gap: 12,
-    },
-    logoutCancelBtn: {
-      flex: 1,
-      paddingVertical: 13,
-      borderRadius: radius.pill,
-      backgroundColor: t.bg,
-      borderWidth: 1,
-      borderColor: t.divider,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    logoutCancelBtnText: {
-      fontFamily: fonts.sansBold,
-      fontSize: 14,
-      color: t.text,
-    },
-    logoutConfirmBtn: {
-      flex: 1,
-      paddingVertical: 13,
-      borderRadius: radius.pill,
-      backgroundColor: '#C0444F',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    logoutConfirmBtnText: {
-      fontFamily: fonts.sansBold,
-      fontSize: 14,
-      color: brand.white,
-   },
+    logoutModalCard: { width: '100%', maxWidth: 340, backgroundColor: t.bg, borderRadius: 30, padding: spacing.xl, alignItems: 'center', boxShadow: '0px 14px 30px rgba(107, 74, 58, 0.3)' },
+logoutIconBadge: { width: 64, height: 64, borderRadius: 32, backgroundColor: t.card, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.md, boxShadow: '0px 6px 16px rgba(107, 74, 58, 0.22)' },
+logoutModalTitle: { fontFamily: fonts.heading, fontSize: 26, color: t.text, marginBottom: 8, textAlign: 'center' },
+logoutModalSubtitle: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 17, color: t.mode === 'color' ? brand.danger : t.textMuted, textAlign: 'center', marginBottom: spacing.lg },
+logoutModalBtnRow: { flexDirection: 'row', width: '100%', gap: 12 },
+logoutCancelBtn: { flex: 1, height: 48, borderRadius: radius.pill, backgroundColor: t.mode === 'color' ? '#FDF3E7' : t.bg, borderWidth: 1, borderColor: border, alignItems: 'center', justifyContent: 'center' },
+logoutCancelBtnText: { fontFamily: fonts.sansBold, fontSize: 14, color: t.mode === 'color' ? brand.purple : t.text },
+logoutConfirmBtn: { flex: 1, height: 48, borderRadius: radius.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: t.mode === 'dark' ? '#FFFFFF' : t.mode === 'light' ? '#000000' : 'transparent' },
+logoutConfirmBtnText: { fontFamily: fonts.sansBold, fontSize: 14, color: t.mode === 'dark' ? '#000000' : '#FFFFFF' },
   }); };
+
+  

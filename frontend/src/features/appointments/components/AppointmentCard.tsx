@@ -120,7 +120,11 @@ const makeStyles = (t: AppTheme) => {
     pill: { height: 30, paddingHorizontal: 14, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
     pillText: { fontFamily: fonts.sansMedium, fontSize: 11, color: t.buttonText },
     completeTextDark: { color: '#000000' },
-    pillOutline: { borderWidth: 1, borderColor: border, backgroundColor: t.card },
-    outlineText: { fontFamily: fonts.sansMedium, fontSize: 11, color: t.text },
+   pillOutline: {
+  borderWidth: 1,
+  borderColor: t.mode === 'color' ? brand.purple : t.outline,
+  backgroundColor: t.mode === 'color' ? '#FDF3E7' : t.bg,
+},
+outlineText: { fontFamily: fonts.sansMedium, fontSize: 11, color: t.mode === 'color' ? brand.purple : t.text },
   });
 };
