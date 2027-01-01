@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, StatusBar, LayoutAnimation } from 'react-native';
+import { Keyboard, View, Text, TextInput, ScrollView, StyleSheet, StatusBar, LayoutAnimation } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { brand, fonts, gradients, spacing, useTheme, type AppTheme } from '@/shared/theme';
+import { brand, fonts, spacing, useTheme, type AppTheme } from '@/shared/theme';
 import { GradientText } from '@/shared/components/GradientText';
 import { GradientCard } from '@/shared/components/GradientCard';
 import { WorkspaceHeader } from '@/shared/components/WorkspaceHeader';
@@ -26,15 +26,34 @@ type Tab = 'pending' | 'invoices';
 
 const digits = (s: string) => s.replace(/\D/g, '');
 
-function Stat({ label, value, styles }: { label: string; value: string; styles: ReturnType<typeof makeStyles> }) {
-  return (
-    <View style={[styles.stat, styles.flex]}>
-      <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-        {label}
-      </Text>
-      <Text style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+function Stat({
+  label,
+  value,
+  styles,
+  gradient,
+}: {
+  label: string;
+  value: string;
+  styles: ReturnType<typeof makeStyles>;
+  gradient?: readonly [string, string, ...string[]];
+}) {
+  const inner = (
+    <>
+      <Text style={[styles.statLabel, gradient && styles.statLabelOn]} numberOfLines={2}>{label}</Text>
+      <Text style={[styles.statValue, gradient && styles.statValueOn]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
       </Text>
+    </>
+  );
+  return (
+    <View style={styles.statWrap}>
+      {gradient ? (
+        <LinearGradient colors={gradient} start={{ x: 0.5, y: 0 }} end={{ x: 0.5, y: 1 }} style={styles.stat}>
+          {inner}
+        </LinearGradient>
+      ) : (
+        <View style={[styles.stat, styles.statCream]}>{inner}</View>
+      )}
     </View>
   );
 }
@@ -42,11 +61,17 @@ function Stat({ label, value, styles }: { label: string; value: string; styles: 
 export function ReceptionBillingScreen() {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
+  const dark = t.mode === 'dark';
   const insets = useSafeAreaInsets();
   const { bills, invoices, checkout, addBill } = useBilling();
 
   const [tab, setTab] = useState<Tab>('pending');
   const [query, setQuery] = useState('');
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const changeQuery = (value: string) => {
+    setQuery(value);
+    setShowSuggestions(Boolean(value.trim()));
+  };
   const [showAll, setShowAll] = useState(false);
   const [checkoutId, setCheckoutId] = useState<string | null>(null);
   const [newOpen, setNewOpen] = useState(false);
@@ -69,7 +94,7 @@ export function ReceptionBillingScreen() {
       .sort((a, b) => a.daysAgo - b.daysAgo || b.startMin - a.startMin);
   }, [invoices, query]);
 
-    // unique known customers (by phone) for the New Bill name suggestions
+  // unique known customers (by phone) for the New Bill name suggestions
   const customers = useMemo(() => {
     const map = new Map<string, { name: string; phone: string }>();
     [...bills, ...invoices].forEach((x) => {
@@ -78,6 +103,19 @@ export function ReceptionBillingScreen() {
     });
     return [...map.values()];
   }, [bills, invoices]);
+  const suggestions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!showSuggestions || !q) return [];
+    const phoneQuery = /^[+\d().\s-]+$/.test(q) ? digits(q) : '';
+    const rank = ({ name, phone }: { name: string; phone: string }) => {
+      const normalized = name.toLowerCase();
+      if (normalized.split(/\s+/).some((word) => word.startsWith(q))) return 0;
+      if (normalized.includes(q)) return 1;
+      return phoneQuery && digits(phone).includes(phoneQuery) ? 2 : 3;
+    };
+    return customers.filter((customer) => rank(customer) < 3)
+      .sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name)).slice(0, 5);
+  }, [customers, query, showSuggestions]);
   const balanceDue = bills.reduce((n, b) => n + b.amount, 0);
   const collectedToday = invoices.filter((i) => i.daysAgo === 0).reduce((n, i) => n + i.amount, 0);
 
@@ -127,37 +165,87 @@ export function ReceptionBillingScreen() {
               onPress={() => setNewOpen(true)}
               style={styles.addWrap}
             >
-              <LinearGradient colors={gradients.button} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.add}>
-                <Feather name="plus" size={16} color={brand.white} />
-                <Text style={styles.addText}>New Bill</Text>
-              </LinearGradient>
+              <LinearGradient
+  colors={dark ? (['#FFFFFF', '#FFFFFF'] as const) : t.buttonGradient}
+  start={{ x: 0, y: 0.5 }}
+  end={{ x: 1, y: 0.5 }}
+  style={styles.add}
+>
+  <Feather name="plus" size={16} color={dark ? '#000000' : t.buttonText} />
+  <Text style={styles.addText}>Bill</Text>
+</LinearGradient>
             </PressableScale>
           </View>
         </FadeInView>
 
         <FadeInView delay={60} style={styles.block}>
-          <SearchField value={query} onChangeText={setQuery} placeholder="Search customer name or phone" />
-        </FadeInView>
+  {t.mode === 'color' ? (
+    <View style={styles.colorSearch}>
+      <Feather name="search" size={16} color={brand.rose} />
+      <TextInput
+        style={styles.colorSearchInput}
+        value={query}
+        onChangeText={changeQuery}
+        accessibilityLabel="Search customer name or phone"
+        placeholder="Search customer name or phone"
+        placeholderTextColor={brand.rose}
+      />
+      {query.length > 0 && (
+        <PressableScale accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10} onPress={() => changeQuery('')}>
+          <Feather name="x" size={16} color={brand.rose} />
+        </PressableScale>
+      )}
+    </View>
+  ) : (
+    <View>
+      <SearchField value={query} onChangeText={changeQuery} placeholder="Search customer name or phone" />
+      {query.length > 0 && (
+        <PressableScale accessibilityRole="button" accessibilityLabel="Clear search" hitSlop={10} onPress={() => changeQuery('')} style={styles.clearBtn}>
+          <Feather name="x" size={16} color={t.textMuted} />
+        </PressableScale>
+      )}
+    </View>
+  )}
+  {suggestions.length > 0 && (
+    <View style={styles.suggestions}>
+      {suggestions.map(({ name, phone }, index) => (
+        <PressableScale key={digits(phone) || name.toLowerCase()} accessibilityRole="button"
+          accessibilityLabel={phone ? `${name}, ${phone}` : name}
+          style={[styles.suggestionRow, index > 0 && styles.suggestionDivider]}
+          onPress={() => {
+            const duplicateName = customers.filter((c) => c.name.toLowerCase() === name.toLowerCase()).length > 1;
+            setQuery(duplicateName && digits(phone) ? digits(phone) : name);
+            setShowSuggestions(false);
+            Keyboard.dismiss();
+          }}>
+          <Feather name="user" size={16} color={t.textMuted} />
+          <Text numberOfLines={1} style={styles.suggestionName}>{name}</Text>
+          {Boolean(phone) && <Text style={styles.suggestionPhone}>{phone}</Text>}
+        </PressableScale>
+      ))}
+    </View>
+  )}
+</FadeInView>
 
         <FadeInView delay={100} style={[styles.statRow, styles.block]}>
-          <Stat label="PENDING BILLS" value={String(bills.length)} styles={styles} />
-          <Stat label="BALANCE DUE" value={formatRupees(balanceDue)} styles={styles} />
-          <GradientCard style={styles.flex} contentStyle={styles.heroPad}>
-            <Text style={styles.heroLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-              COLLECTED TODAY
-            </Text>
-            <Text style={styles.heroValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-              {formatRupees(collectedToday)}
-            </Text>
-          </GradientCard>
-        </FadeInView>
+  <Stat label="PENDING BILLS" value={String(bills.length)} styles={styles} />
+  <Stat label="BALANCE DUE" value={formatRupees(balanceDue)} styles={styles} />
+ <Stat
+  label="COLLECTED TODAY"
+  value={formatRupees(collectedToday)}
+  styles={styles}
+  gradient={dark ? (['#FFFFFF', '#FFFFFF'] as const) : t.buttonGradient}
+/>
+</FadeInView>
 
         <FadeInView delay={140} style={styles.block}>
           <SegmentedToggle options={tabs} value={tab} onChange={setTab} />
         </FadeInView>
 
         <View style={[styles.sectionRow, styles.block]}>
-          <Text style={styles.section}>{tab === 'pending' ? 'Pending bills' : 'Invoices'}</Text>
+          <GradientText colors={t.headingGradient} style={styles.section}>
+            {tab === 'pending' ? 'Pending bills' : 'Invoices'}
+          </GradientText>
           <Text style={styles.count}>
             {tab === 'pending' ? `${count} awaiting checkout` : `${count} paid`}
           </Text>
@@ -188,39 +276,59 @@ export function ReceptionBillingScreen() {
       </ScrollView>
 
       <CheckoutSheet bill={selected} onClose={() => setCheckoutId(null)} onConfirm={checkout} />
-              <NewBillSheet visible={newOpen} customers={customers} onClose={() => setNewOpen(false)} onSave={addBill} />
+      <NewBillSheet visible={newOpen} customers={customers} onClose={() => setNewOpen(false)} onSave={addBill} />
     </View>
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (t: AppTheme) => {
+  const color = t.mode === 'color';
+  const rose = color ? brand.rose : t.textMuted;
+  const brown = color ? brand.purple : t.text;
+  return StyleSheet.create({
     root: { flex: 1, backgroundColor: t.bg },
     scroll: { paddingHorizontal: spacing.md, paddingBottom: 140 },
     flex: { flex: 1 },
-    block: { marginTop: spacing.md },
+    block: { marginTop: spacing.sm },
     avatarSlot: { position: 'absolute', right: 0, top: 6 },
-    eyebrow: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 2, color: t.textMuted, marginTop: spacing.md },
-    titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+    eyebrow: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 2, color: t.text, marginTop: spacing.sm },
+    titleRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
     titleBox: { flex: 1, paddingRight: 8 },
-    title: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 42 },
-    addWrap: { borderRadius: 22, boxShadow: '0px 8px 18px rgba(104, 51, 124, 0.3)' },
-    add: { height: 44, paddingHorizontal: 16, borderRadius: 22, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-    addText: { fontFamily: fonts.sansBold, fontSize: 14, color: brand.white },
-    statRow: { flexDirection: 'row', gap: 10 },
-    stat: {
-      padding: 14,
-      borderRadius: 22,
+    title: { fontFamily: fonts.heading, fontSize: 40, lineHeight: 48 },
+    addWrap: { borderRadius: 22, boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.28)' },
+add: { height: 40, paddingHorizontal: 18, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+addText: { fontFamily: fonts.sansBold, fontSize: 13, color: t.mode === 'dark' ? '#000000' : t.buttonText },
+    suggestions: { marginTop: 6, borderWidth: 1, borderColor: t.outline, borderRadius: 16, backgroundColor: t.surface },
+    suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 44 },
+    suggestionDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.outline },
+    suggestionName: { flex: 1, color: t.text, fontFamily: fonts.sansMedium, fontSize: 13 },
+    suggestionPhone: { color: t.textMuted, fontSize: 12 },
+    colorSearch: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingHorizontal: 16,
+      height: 46,
+      borderRadius: 16,
       backgroundColor: t.surface,
-      boxShadow: '0px 8px 20px rgba(104, 51, 124, 0.14)',
+      boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.2)',
     },
-    statLabel: { fontFamily: fonts.sans, fontSize: 9.5, letterSpacing: 1, color: t.textMuted },
-    statValue: { fontFamily: fonts.heading, fontSize: 22, color: t.text, marginTop: 10 },
-    heroPad: { padding: 14 },
-    heroLabel: { fontFamily: fonts.sans, fontSize: 9.5, letterSpacing: 1, color: 'rgba(255,255,255,0.85)' },
-    heroValue: { fontFamily: fonts.heading, fontSize: 22, color: brand.white, marginTop: 10 },
+    colorSearchInput: { flex: 1, color: brand.rose, fontFamily: fonts.sans, fontSize: 13 },
+    clearBtn: { position: 'absolute', right: 16, top: 0, bottom: 0, justifyContent: 'center' },
+    statRow: { flexDirection: 'row', gap: 10 },
+    statWrap: { flex: 1, minWidth: 0, borderRadius: 22, boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.2)' },
+stat: { height: 104, padding: 14, borderRadius: 22, justifyContent: 'space-between' },
+   statCream: { backgroundColor: t.card },
+statLabel: { fontFamily: fonts.sans, fontSize: 8.5, letterSpacing: 1, color: rose },
+statLabelOn: { color: t.mode === 'dark' ? 'rgba(0,0,0,0.7)' : 'rgba(255,255,255,0.9)' },
+    statValue: { fontFamily: fonts.heading, fontSize: 22, color: brown },
+statValueOn: { color: t.mode === 'dark' ? '#000000' : brand.white },
+    heroPad: { padding: 14, minHeight: 104, justifyContent: 'space-between' },
+    heroLabel: { fontFamily: fonts.sans, fontSize: 8.5, letterSpacing: 1.2, color: 'rgba(255,255,255,0.9)' },
+    heroValue: { fontFamily: fonts.heading, fontSize: 26, color: brand.white },
     sectionRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-    section: { fontFamily: fonts.heading, fontSize: 24, color: t.text, marginBottom: 6 },
-    count: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
-    empty: { fontFamily: fonts.sans, fontSize: 14, color: t.textMuted, textAlign: 'center', marginTop: spacing.xl },
+    section: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 40 },
+    count: { fontFamily: fonts.sans, fontSize: 11, color: rose },
+    empty: { fontFamily: fonts.sans, fontSize: 14, color: rose, textAlign: 'center', marginTop: spacing.xl },
   });
+};

@@ -1,36 +1,55 @@
-import mongoose, { Schema, Document } from 'mongoose';
+import mongoose, { Schema, Types } from 'mongoose';
 
-export interface ICustomer extends Document {
-  salonId: mongoose.Types.ObjectId;
+export type CustomerStatus = 'new' | 'active' | 'vip' | 'inactive';
+
+export interface ICustomer {
+  salonId: Types.ObjectId;
   name: string;
   phone: string;
-  gender?: 'MALE' | 'FEMALE' | 'OTHER';
-  notes?: string;
-  allergies: string[];
-  loyaltyPoints: number;
-  lastVisitAt?: Date;
-  totalVisits: number;
+  phoneDigits: string;
+  email: string;
+  assignedEmployee: Types.ObjectId | null;
+  status: CustomerStatus;
+  preferences: string;
+  instructions: string;
+  remarks: string;
+  lastVisit: Date | null;
+  visits: number;
   createdAt: Date;
   updatedAt: Date;
 }
 
-const CustomerSchema = new Schema<ICustomer>(
+const customerSchema = new Schema<ICustomer>(
   {
     salonId: { type: Schema.Types.ObjectId, ref: 'Salon', required: true, index: true },
-    name: { type: String, required: true },
-    phone: { type: String, required: true },
-    gender: { type: String, enum: ['MALE', 'FEMALE', 'OTHER'] },
-    notes: { type: String },
-    allergies: { type: [String], default: [] },
-    loyaltyPoints: { type: Number, default: 0 },
-    lastVisitAt: { type: Date },
-    totalVisits: { type: Number, default: 0 },
+
+    // 1. Personal Information
+    name: { type: String, required: true, trim: true },
+    phone: { type: String, required: true, trim: true },
+    phoneDigits: { type: String, required: true, index: true },
+    email: { type: String, default: '', trim: true, lowercase: true },
+
+    // 2. Allocation & Status
+    assignedEmployee: { type: Schema.Types.ObjectId, ref: 'Employee', default: null, index: true },
+    status: {
+      type: String,
+      enum: ['new', 'active', 'vip', 'inactive'],
+      default: 'new',
+    },
+
+    // 3. Notes
+    preferences: { type: String, default: '', trim: true },
+    instructions: { type: String, default: '', trim: true },
+    remarks: { type: String, default: '', trim: true },
+
+    // History tracking
+    lastVisit: { type: Date, default: null },
+    visits: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true }
 );
 
-// Indexes specified in Architecture Doc Section 5.2
-CustomerSchema.index({ salonId: 1, phone: 1 }, { unique: true });
-CustomerSchema.index({ salonId: 1, name: 'text' });
+customerSchema.index({ salonId: 1, phoneDigits: 1 }, { unique: true });
 
-export const Customer = mongoose.model<ICustomer>('Customer', CustomerSchema);
+export const Customer =
+  mongoose.models.Customer || mongoose.model<ICustomer>('Customer', customerSchema);

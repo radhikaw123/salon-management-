@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet } from 'react-native';
-import { brand, fonts, spacing, useTheme, type AppTheme } from '@/shared/theme';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, View, Text, ScrollView, StyleSheet, Pressable, type TextInput } from 'react-native';
+import { Feather } from '@expo/vector-icons';
+import { brand, fonts, spacing, borderRadius, useTheme, type AppTheme } from '@/shared/theme';
 import { BottomSheet } from '@/shared/components/BottomSheet';
-import { SheetHeader, sheetContent } from '@/shared/components/SheetParts';
+import { sheetContent } from '@/shared/components/SheetParts';
 import { GradientButton } from '@/shared/components/GradientButton';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { Section, Chip, FieldInput, ServicePicker } from '@/features/appointments/components/BookingParts';
@@ -21,7 +22,19 @@ type Props = {
 export function NewBillSheet({ visible, customers, onClose, onSave }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-
+  const dark = t.mode === 'dark';
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+const focused = useRef<number | null>(null);
+const revealFocused = () => {
+  if (focused.current !== null) {
+    scrollRef.current?.getScrollResponder()?.scrollResponderScrollNativeHandleToKeyboard(focused.current, 16, true);
+  }
+};
+const focusField = (event: Parameters<NonNullable<React.ComponentProps<typeof TextInput>['onFocus']>>[0]) => {
+  focused.current = event.nativeEvent.target;
+  if (Keyboard.isVisible()) revealFocused();
+};
+const blurField = () => { focused.current = null; };
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [category, setCategory] = useState<string | null>(null);
@@ -51,14 +64,34 @@ export function NewBillSheet({ visible, customers, onClose, onSave }: Props) {
 
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <SheetHeader title="New bill" subtitle="MANUAL CHECKOUT" onClose={onClose} />
-      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={sheetContent}>
+     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}>
+      <View style={styles.header}>
+        <View style={styles.flex}>
+          <Text style={styles.title}>New bill</Text>
+          <Text style={styles.subtitle}>MANUAL CHECKOUT</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
+          <Feather name="x" size={22} color={t.mode === 'color' ? brand.purple : t.text} />
+        </Pressable>
+      </View>
+
+      <ScrollView
+      ref={scrollRef}
+      onKeyboardDidShow={revealFocused}
+      style={styles.scroll}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={sheetContent}
+    >
         <Section n={1} title="CUSTOMER DETAILS">
           <FieldInput
-            placeholder="Customer name"
-            value={name}
-            onChangeText={(v: string) => { setName(v); setChosen(false); }}
-          />
+  style={styles.field}
+  placeholder="Customer name"
+  value={name}
+  onFocus={focusField}
+  onBlur={blurField}
+  onChangeText={(v: string) => { setName(v); setChosen(false); }}
+/>
           {suggestions.length > 0 && (
             <View style={styles.sugg}>
               {suggestions.map((c, i) => (
@@ -74,7 +107,15 @@ export function NewBillSheet({ visible, customers, onClose, onSave }: Props) {
               ))}
             </View>
           )}
-          <FieldInput placeholder="Customer phone number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
+         <FieldInput
+  style={styles.field}
+  placeholder="Customer phone number"
+  value={phone}
+  onFocus={focusField}
+  onBlur={blurField}
+  onChangeText={setPhone}
+  keyboardType="phone-pad"
+/>
         </Section>
 
         <Section n={2} title="SERVICE">
@@ -97,26 +138,74 @@ export function NewBillSheet({ visible, customers, onClose, onSave }: Props) {
 
       <View style={styles.footer}>
         {error !== '' && <Text style={styles.error}>{error}</Text>}
-        <GradientButton title="Create bill" onPress={save} />
+        {dark ? (
+  <PressableScale accessibilityRole="button" accessibilityLabel="Create bill" onPress={save} style={styles.whiteBtn}>
+    <Text style={styles.whiteBtnText}>Create bill</Text>
+  </PressableScale>
+) : (
+  <GradientButton title="Create bill" onPress={save} />
+)}
         <PressableScale accessibilityRole="button" onPress={onClose} style={styles.outline}>
           <Text style={styles.outlineText}>Cancel</Text>
         </PressableScale>
       </View>
+      </KeyboardAvoidingView>
     </BottomSheet>
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (t: AppTheme) => {
+  const color = t.mode === 'color';
+  const rose = color ? brand.rose : t.textMuted;
+  return StyleSheet.create({
+    flex: { flex: 1 },
+    header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: spacing.lg, paddingTop: spacing.md },
+    title: { fontFamily: fonts.heading, fontSize: 32, color: t.text },
+    subtitle: { fontFamily: fonts.sans, fontSize: 12, color: color ? '#B76E79' : t.text, marginTop: 8 },
+    close: {
+      width: 42,
+      height: 42,
+      borderRadius: 21,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.card,
+      boxShadow: '0px 6px 16px rgba(107, 74, 58, 0.18)',
+    },
     scroll: { flexShrink: 1 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    footer: { padding: spacing.md, paddingTop: spacing.sm, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.divider },
-    outline: { height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 1.5, borderColor: t.outline },
-    outlineText: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
+    // visible boxes in light and dark theme (color theme keeps its own look)
+    field: color
+  ? {}
+  : {
+      backgroundColor: t.mode === 'dark' ? 'rgba(255,255,255,0.08)' : '#F3F3F4',
+      borderWidth: 1,
+      borderColor: t.mode === 'dark' ? 'rgba(255,255,255,0.18)' : '#9A9AA2',
+    },
+    footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 12 },
+    outline: {
+      height: 46,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: color ? brand.purple : t.outline,
+      backgroundColor: color ? '#FDF3E7' : t.bg,
+    },
+    outlineText: { fontFamily: fonts.sansBold, fontSize: 14, color: color ? brand.purple : t.text },
     error: { fontFamily: fonts.sansMedium, fontSize: 13, color: brand.danger },
-    sugg: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, borderColor: t.divider, backgroundColor: t.surface, overflow: 'hidden' },
+    sugg: {
+  borderRadius: 14,
+  backgroundColor: t.surface,
+  overflow: 'hidden',
+  borderWidth: color ? 0 : 1,
+  borderColor: t.mode === 'dark' ? 'rgba(255,255,255,0.18)' : '#9A9AA2',
+  boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.18)',
+},
     suggRow: { paddingHorizontal: 14, paddingVertical: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     suggTop: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.divider },
     suggName: { fontFamily: fonts.sansMedium, fontSize: 14, color: t.text },
-    suggPhone: { fontFamily: fonts.sans, fontSize: 12, color: t.textMuted },
+    suggPhone: { fontFamily: fonts.sans, fontSize: 12, color: rose },
+    whiteBtn: { height: 52, borderRadius: borderRadius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', boxShadow: '0px 8px 18px rgba(104, 51, 124, 0.3)' },
+whiteBtnText: { fontFamily: fonts.sansBold, fontSize: 15, color: '#000000' },
   });
+};

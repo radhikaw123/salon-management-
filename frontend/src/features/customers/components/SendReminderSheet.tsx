@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, ScrollView, TextInput, StyleSheet } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, View, Text, ScrollView, TextInput, StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { brand, fonts, spacing, useTheme, type AppTheme } from '@/shared/theme';
 import { BottomSheet } from '@/shared/components/BottomSheet';
-import { SheetHeader, SheetSection, sheetContent } from '@/shared/components/SheetParts';
-import { GradientButton } from '@/shared/components/GradientButton';
+import { sheetContent } from '@/shared/components/SheetParts';
 import { PressableScale } from '@/shared/components/PressableScale';
 import type { Customer } from '../mock';
+import { GradientButton } from '@/shared/components/GradientButton';
 
 type Message = { id: string; label: string; text: string; custom?: boolean };
 
@@ -30,9 +31,24 @@ const matches = (m: Message, c: Customer) =>
   m.custom ? true : m.id === 'upcoming' ? !!c.nextAppointment : c.status === m.id;
 
 export function SendReminderSheet({ visible, customers, onClose, onSend }: Props) {
+  const scrollRef = React.useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const focused = React.useRef<number | null>(null);
+  const revealFocused = () => {
+    if (focused.current !== null) {
+      scrollRef.current?.getScrollResponder()?.scrollResponderScrollNativeHandleToKeyboard(focused.current, 16, true);
+    }
+  };
+  const focusField = (event: Parameters<NonNullable<React.ComponentProps<typeof TextInput>['onFocus']>>[0]) => {
+    focused.current = event.nativeEvent.target;
+    if (Keyboard.isVisible()) revealFocused();
+  };
+  const blurField = () => { focused.current = null; };
+
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-
+  const rose = t.mode === 'color' ? brand.rose : t.textMuted;
+  const brown = t.mode === 'color' ? brand.purple : t.text;
+  const dark = t.mode === 'dark';
   const [custom, setCustom] = useState<Message[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -63,11 +79,25 @@ export function SendReminderSheet({ visible, customers, onClose, onSend }: Props
     onClose();
   };
 
+  const sendLabel = chosen ? `Send to ${recipients.length}` : 'Send';
+
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <SheetHeader title="Send reminder" subtitle="CHOOSE A MESSAGE" onClose={onClose} />
-      <ScrollView style={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={sheetContent}>
-        <SheetSection title="MESSAGES">
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flexShrink: 1 }}> 
+      <View style={styles.header}>
+        <View style={styles.flex}>
+          <Text style={styles.title}>Send reminder</Text>
+          <Text style={[styles.sub, { color: rose }]}>CHOOSE A MESSAGE</Text>
+        </View>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={styles.close}>
+          <Feather name="x" size={22} color={t.text} />
+        </PressableScale>
+      </View>
+
+      <ScrollView ref={scrollRef} onKeyboardDidShow={revealFocused} style={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={sheetContent}>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>MESSAGES</Text>
+
           {messages.map((m) => {
             const on = m.id === picked;
             const n = customers.filter((c) => matches(m, c)).length;
@@ -81,12 +111,12 @@ export function SendReminderSheet({ visible, customers, onClose, onSend }: Props
                 style={[styles.msg, on && styles.msgOn]}
               >
                 <View style={[styles.box, on && styles.boxOn]}>
-                  {on && <Feather name="check" size={14} color={brand.white} />}
+                  {on && <Feather name="check" size={14} color={dark ? '#000000' : brand.white} />}
                 </View>
                 <View style={styles.flex}>
                   <View style={styles.msgHead}>
                     <Text style={styles.label}>{m.label}</Text>
-                    <Text style={styles.count}>{n} customer{n === 1 ? '' : 's'}</Text>
+                    <Text style={[styles.count, { color: rose }]}>{n} customer{n === 1 ? '' : 's'}</Text>
                   </View>
                   <Text style={styles.text}>{m.text}</Text>
                 </View>
@@ -97,61 +127,93 @@ export function SendReminderSheet({ visible, customers, onClose, onSend }: Props
           {adding ? (
             <View style={styles.addBox}>
               <TextInput
+                onFocus={focusField}
+                onBlur={blurField}
                 value={draft}
                 onChangeText={(v) => { setDraft(v); setError(''); }}
                 placeholder="Write your message. Use [name] for the customer name."
-                placeholderTextColor={t.textMuted}
+                placeholderTextColor={rose}
                 multiline
                 style={styles.input}
               />
               <View style={styles.addRow}>
-                <PressableScale accessibilityRole="button" onPress={() => { setAdding(false); setDraft(''); }} style={[styles.outline, styles.flex]}>
-                  <Text style={styles.outlineText}>Cancel</Text>
+                <PressableScale accessibilityRole="button" onPress={() => { setAdding(false); setDraft(''); }} style={[styles.white, styles.flex]}>
+                  <Text style={styles.whiteText}>Cancel</Text>
                 </PressableScale>
-                <View style={styles.flex}>
-                  <GradientButton compact title="Add message" onPress={addMessage} />
-                </View>
+                <PressableScale accessibilityRole="button" onPress={addMessage} style={[styles.flex, styles.gradWrap]}>
+                  <LinearGradient colors={dark ? (['#FFFFFF', '#FFFFFF'] as const) : t.buttonGradient} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.grad}>
+                    <Text style={styles.gradText}>Add message</Text>
+                  </LinearGradient>
+                </PressableScale>
               </View>
             </View>
           ) : (
-            <PressableScale accessibilityRole="button" onPress={() => setAdding(true)} style={styles.outline}>
-              <Text style={styles.outlineText}>+ Add new message</Text>
+            <PressableScale accessibilityRole="button" onPress={() => setAdding(true)} style={styles.white}>
+              <Text style={styles.whiteText}>Add reminder</Text>
             </PressableScale>
           )}
-        </SheetSection>
+        </View>
       </ScrollView>
 
       <View style={styles.footer}>
-        {error !== '' && <Text style={styles.error}>{error}</Text>}
-        <GradientButton
-          title={chosen ? `Send to ${recipients.length} customer${recipients.length === 1 ? '' : 's'}` : 'Send'}
-          onPress={send}
-        />
-        <PressableScale accessibilityRole="button" onPress={onClose} style={styles.outline}>
-          <Text style={styles.outlineText}>Cancel</Text>
-        </PressableScale>
-      </View>
+  {error !== '' && <Text style={styles.error}>{error}</Text>}
+  {dark ? (
+  <PressableScale accessibilityRole="button" onPress={send} style={styles.whiteSend}>
+    <Text style={styles.whiteSendText}>{sendLabel}</Text>
+  </PressableScale>
+) : (
+  <GradientButton title={sendLabel} onPress={send} />
+)}
+  <PressableScale accessibilityRole="button" onPress={onClose} style={styles.cancel}>
+    <Text style={styles.cancelText}>Cancel</Text>
+  </PressableScale>
+</View>
+      </KeyboardAvoidingView>
     </BottomSheet>
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (t: AppTheme) => {
+  const color = t.mode === 'color';
+  const border = color ? brand.purple : t.outline;
+  return StyleSheet.create({
     flex: { flex: 1 },
     scroll: { flexShrink: 1 },
-    msg: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: t.divider, marginBottom: 10 },
-    msgOn: { borderColor: t.accent },
+
+    header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs },
+    title: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 42, color: t.text },
+    sub: { fontFamily: fonts.sans, fontSize: 11, letterSpacing: 1.5, marginTop: 2 },
+    close: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: t.card, boxShadow: '0px 6px 14px rgba(107, 74, 58, 0.18)' },
+
+    section: { padding: 16, gap: 10, borderRadius: 24, backgroundColor: t.card, boxShadow: '3px 6px 12px rgba(107, 74, 58, 0.18)' },
+    sectionTitle: { fontFamily: fonts.sansBold, fontSize: 10, letterSpacing: 1.8, color: t.text, marginBottom: 2 },
+
+    msg: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 12, borderRadius: 14, backgroundColor: t.surface, borderWidth: 1.5, borderColor: 'transparent', boxShadow: '0px 4px 10px rgba(107, 74, 58, 0.16)' },
+    msgOn: { borderColor: border },
     msgHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-    label: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
-    count: { fontFamily: fonts.sansMedium, fontSize: 11, color: t.accent },
-    text: { fontFamily: fonts.sans, fontSize: 12.5, lineHeight: 18, color: t.textMuted, marginTop: 4 },
-    box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: t.outline, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-    boxOn: { backgroundColor: brand.purple, borderColor: brand.purple },
+    label: { fontFamily: fonts.sansBold, fontSize: 13, color: t.text },
+    count: { fontFamily: fonts.sans, fontSize: 9.5 },
+    text: { fontFamily: fonts.sans, fontSize: 11, lineHeight: 16, color: t.text, marginTop: 3 },
+    box: { width: 22, height: 22, borderRadius: 7, borderWidth: 1.5, borderColor: border, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+    boxOn: { backgroundColor: color ? brand.purple : t.accent, borderColor: color ? brand.purple : t.accent },
+
     addBox: { gap: 10 },
     addRow: { flexDirection: 'row', gap: 10 },
-    input: { minHeight: 84, borderRadius: 14, padding: 12, textAlignVertical: 'top', fontFamily: fonts.sans, fontSize: 14, color: t.text, backgroundColor: t.bg, borderWidth: 1, borderColor: t.divider },
-    footer: { padding: spacing.md, paddingTop: spacing.sm, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.divider },
-    outline: { height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 1.5, borderColor: t.outline },
-    outlineText: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
+    input: { minHeight: 84, borderRadius: 14, padding: 12, textAlignVertical: 'top', fontFamily: fonts.sans, fontSize: 13, color: t.text, backgroundColor: t.surface, borderWidth: 1, borderColor: border },
+
+   white: { height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: color ? '#FDF3E7' : t.bg, borderWidth: 1, borderColor: border },
+whiteText: { fontFamily: fonts.sansBold, fontSize: 14, color: color ? brand.purple : t.text },
+whiteSend: { height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
+whiteSendText: { fontFamily: fonts.sansBold, fontSize: 15, color: '#000000' },
+gradWrap: { borderRadius: 16, overflow: 'hidden' },
+grad: { height: 46, alignItems: 'center', justifyContent: 'center' },
+gradText: { fontFamily: fonts.sansBold, fontSize: 13.5, color: t.mode === 'dark' ? '#000000' : t.buttonText },
+    sendShadow: { borderRadius: 25, boxShadow: '0px 8px 16px rgba(107, 74, 58, 0.3)' },
+    sendGrad: { height: 50, alignItems: 'center', justifyContent: 'center' },
+
+    footer: { padding: spacing.md, paddingTop: spacing.sm, gap: 10 },
+cancel: { height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 16, backgroundColor: color ? '#FDF3E7' : t.bg, borderWidth: 1, borderColor: border },
+cancelText: { fontFamily: fonts.sansBold, fontSize: 14, color: color ? brand.purple : t.text },
     error: { fontFamily: fonts.sansMedium, fontSize: 13, color: brand.danger },
   });
+};

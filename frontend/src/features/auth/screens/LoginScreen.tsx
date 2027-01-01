@@ -1,4 +1,5 @@
 import MakeupLoader from './MakeupLoader';
+import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -116,6 +117,7 @@ function Reveal({
 }
 
 export function LoginScreen({ navigation, route }: Props) {
+  const [showPassword, setShowPassword] = useState(false);
  const [role, setRole] = useState<LoginRole>(route.params?.role ?? 'owner');
 
   const { width } = useWindowDimensions();
@@ -160,6 +162,17 @@ export function LoginScreen({ navigation, route }: Props) {
   const [form, setForm] = useState<LoginFormValues>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [remember, setRemember] = useState(false);
+  const rememberKey = `salon.remembered-login.${role}`;
+
+  useEffect(() => {
+    let active = true;
+    void SecureStore.getItemAsync(rememberKey).then((identifier) => {
+      if (!active || !identifier) return;
+      setRemember(true);
+      setForm((current) => current.email ? current : { ...current, email: identifier });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [rememberKey]);
 
   const set = (key: keyof LoginFormValues) => (value: string) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -197,6 +210,9 @@ const onSubmit = async () => {
         ? { role, email: identifier.toLowerCase(), password: form.password }
         : { role, loginId: identifier.toLowerCase(), password: form.password },
     );
+    if (remember) {
+      await SecureStore.setItemAsync(rememberKey, identifier.toLowerCase()).catch(() => {});
+    }
     navigation.reset({
       index: 0,
       routes: [{ name: role === 'owner' ? 'OwnerTabs' : role === 'reception' ? 'ReceptionTabs' : 'StaffTabs' }],
@@ -211,6 +227,7 @@ const onSubmit = async () => {
   if (openingDashboard) return;
 
   setRole(next);
+  setRemember(false);
   setForm(EMPTY);
   setErrors({});
 };
@@ -337,21 +354,34 @@ keyboardType={isOwner ? 'email-address' : 'default'}
             />
           </Reveal>
           <Reveal from="right" delay={710}>
-            <TextField
-              label="Password"
-              placeholder="••••••••"
-              value={form.password}
-              onChangeText={set('password')}
-              error={errors.password}
-              secureTextEntry
-            />
+            <View>
+              <TextField
+                label="Password"
+                placeholder="••••••••"
+                value={form.password}
+                onChangeText={set('password')}
+                error={errors.password}
+                secureTextEntry={!showPassword}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                onPress={() => setShowPassword(value => !value)}
+                style={styles.passwordEye}
+              >
+                <Feather name={showPassword ? 'eye-off' : 'eye'} size={19} color={brand.rose} />
+              </Pressable>
+            </View>
           </Reveal>
 
           <Reveal from="up" delay={820} style={styles.optionsRow}>
             <Pressable
               accessibilityRole="checkbox"
               accessibilityState={{ checked: remember }}
-              onPress={() => setRemember((r2) => !r2)}
+              onPress={() => {
+                setRemember(!remember);
+                if (remember) void SecureStore.deleteItemAsync(rememberKey).catch(() => {});
+              }}
               style={styles.remember}
               hitSlop={8}
             >
@@ -398,6 +428,7 @@ keyboardType={isOwner ? 'email-address' : 'default'}
 }
 
 const styles = StyleSheet.create({
+  passwordEye: { position: 'absolute', right: 6, top: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1, backgroundColor: brand.lavender },
   scroll: { flexGrow: 1 },
   hero: { overflow: 'hidden', justifyContent: 'flex-end' },

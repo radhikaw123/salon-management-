@@ -1,3 +1,4 @@
+import { Feather } from '@expo/vector-icons';
 import MakeupLoader from './MakeupLoader';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -115,6 +116,8 @@ function Reveal({
 }
 
 export function SignUpScreen({ navigation }: Props) {
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { width } = useWindowDimensions();
   const R = 90; // big curve on the right
   const r = 28; // small curve on the left
@@ -379,24 +382,44 @@ export function SignUpScreen({ navigation }: Props) {
             />
           </Reveal>
           <Reveal from="left" delay={1020}>
-            <TextField
-              label="Password"
-              placeholder="••••••••"
-              value={form.password}
-              onChangeText={set('password')}
-              error={errors.password}
-              secureTextEntry
-            />
+            <View>
+              <TextField
+                label="Password"
+                placeholder="••••••••"
+                value={form.password}
+                onChangeText={set('password')}
+                error={errors.password}
+                secureTextEntry={!showPassword}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                onPress={() => setShowPassword(value => !value)}
+                style={styles.passwordEye}
+              >
+                <Feather name={showPassword ? 'eye-off' : 'eye'} size={19} color={brand.rose} />
+              </Pressable>
+            </View>
           </Reveal>
           <Reveal from="right" delay={1130}>
-            <TextField
-              label="Confirm Password"
-              placeholder="••••••••"
-              value={form.confirmPassword}
-              onChangeText={set('confirmPassword')}
-              error={errors.confirmPassword}
-              secureTextEntry
-            />
+            <View>
+              <TextField
+                label="Confirm Password"
+                placeholder="••••••••"
+                value={form.confirmPassword}
+                onChangeText={set('confirmPassword')}
+                error={errors.confirmPassword}
+                secureTextEntry={!showConfirmPassword}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                onPress={() => setShowConfirmPassword(value => !value)}
+                style={styles.passwordEye}
+              >
+                <Feather name={showConfirmPassword ? 'eye-off' : 'eye'} size={19} color={brand.rose} />
+              </Pressable>
+            </View>
           </Reveal>
 
           {/* 5. button and links */}
@@ -438,6 +461,7 @@ export function SignUpScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  passwordEye: { position: 'absolute', right: 6, top: 22, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   root: { flex: 1, backgroundColor: brand.lavender },
   scroll: { flexGrow: 1 },
   hero: { overflow: 'hidden', justifyContent: 'flex-end' },

@@ -1,7 +1,9 @@
+import { ConfirmDialog, type DialogState } from '../../../shared/components/ConfirmDialog';
 import * as ImagePicker from 'expo-image-picker';
 import { LoadMoreButton } from '../../../shared/components/LoadMoreButton';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
+  ActivityIndicator,
   View,
   Text,
   StyleSheet,
@@ -30,7 +32,6 @@ import {
   ServiceItem,
   formatRupee,
 } from '../../../shared/api/mockData';
-
 import {
   fetchCategories,
   fetchServices,
@@ -82,14 +83,20 @@ const FilterFill = () => (
  const [categories, setCategories] = useState<ServiceCategory[]>([]);
 const [services, setServices] = useState<ServiceItem[]>([]);
 const [loadingServices, setLoadingServices] = useState(true);
-
+const [firstLoad, setFirstLoad] = useState(true);
 const [categoryDescriptions, setCategoryDescriptions] =
   useState<Record<string, string>>({});
 
 const [serviceDescriptions, setServiceDescriptions] =
   useState<Record<string, string>>({});
 
-const loadServicesData = async () => {
+const saveLock = useRef(false);
+const [saving, setSaving] = useState<'category' | 'service' | null>(null);
+const [deleting, setDeleting] = useState<'category' | 'service' | null>(null);
+const [deleteDialog, setDeleteDialog] = useState<DialogState | null>(null);
+const [saveNotice, setSaveNotice] = useState<string | null>(null);
+
+const loadServicesData = async (quiet = false) => {
   try {
     setLoadingServices(true);
 
@@ -141,14 +148,15 @@ const loadServicesData = async () => {
       )
     );
   } catch (error: any) {
-    Alert.alert(
+    if (!quiet) Alert.alert(
       'Unable to load services',
       error?.response?.data?.message ??
         'Please check your internet connection and try again.'
     );
   } finally {
-    setLoadingServices(false);
-  }
+  setLoadingServices(false);
+  setFirstLoad(false);
+}
 };
 
 useEffect(() => {
@@ -222,6 +230,10 @@ useEffect(() => {
     return;
   }
 
+  if (saveLock.current) return;
+  saveLock.current = true;
+  setSaving('category');
+  Keyboard.dismiss();
   try {
     if (editingCategory) {
       await updateCategory(editingCategory.id, {
@@ -237,56 +249,69 @@ useEffect(() => {
       });
     }
 
-    await loadServicesData();
-
     setIsCategoryModalOpen(false);
     setEditingCategory(null);
     setCatName('');
     setCatDesc('');
     setCategoryPhoto(null);
 
-    Alert.alert(
-      'Success',
+    setSaveNotice(
       editingCategory
         ? 'Category updated successfully.'
         : 'Category created successfully.'
     );
+    void loadServicesData(true);
   } catch (error: any) {
     Alert.alert(
       'Unable to save category',
       error?.response?.data?.message ??
         'Please try again.'
     );
+   } finally {
+    saveLock.current = false;
+    setSaving(null);
   }
 };
 
-  // Delete Category
-  const handleDeleteCategory = (id: string) => {
-    Alert.alert('Delete this category?', 'Are you sure? This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-  try {
-    await deleteCategory(id);
-
-    await loadServicesData();
-
-    setIsCategoryModalOpen(false);
-    setEditingCategory(null);
-
-    Alert.alert('Success', 'Category deleted successfully.');
-  } catch (error: any) {
-    Alert.alert(
-      'Unable to delete category',
-      error?.response?.data?.message ??
-        'Please try again.'
-    );
-  }
-},
+  const confirmDelete = (kind: 'category' | 'service', id: string) => {
+    if (saveLock.current) return;
+    Keyboard.dismiss();
+    setDeleteDialog({
+      title: `Delete this ${kind}?`,
+      message: 'This cannot be undone.',
+      confirmLabel: 'Delete',
+      cancelLabel: 'Cancel',
+      onConfirm: async () => {
+        if (saveLock.current) return;
+        saveLock.current = true;
+        setDeleting(kind);
+        setDeleteDialog(null);
+        try {
+          if (kind === 'category') {
+            await deleteCategory(id);
+            setIsCategoryModalOpen(false);
+            setEditingCategory(null);
+          } else {
+            await deleteService(id);
+            setIsServiceModalOpen(false);
+            setEditingService(null);
+          }
+          setSaveNotice(kind === 'category' ? 'Category deleted successfully.' : 'Service deleted successfully.');
+          await loadServicesData(true);
+        } catch (error: any) {
+          setDeleteDialog({
+            title: `Unable to delete ${kind}`,
+            message: error?.response?.data?.message ?? 'Please try again.',
+            confirmLabel: 'OK',
+            cancelLabel: 'Close',
+            onConfirm: () => setDeleteDialog(null),
+          });
+        } finally {
+          saveLock.current = false;
+          setDeleting(null);
+        }
       },
-    ]);
+    });
   };
 
   // Click on a Category Card -> Switch to Service List and filter by that category
@@ -347,6 +372,10 @@ useEffect(() => {
     return;
   }
 
+  if (saveLock.current) return;
+  saveLock.current = true;
+  setSaving('service');
+  Keyboard.dismiss();
   try {
     const payload = {
       name,
@@ -365,8 +394,6 @@ useEffect(() => {
       await createService(payload);
     }
 
-    await loadServicesData();
-
     setIsServiceModalOpen(false);
     setEditingService(null);
     setServiceName('');
@@ -374,49 +401,23 @@ useEffect(() => {
     setServiceDuration('60m');
     setServiceDesc('');
 
-    Alert.alert(
-      'Success',
+    setSaveNotice(
       editingService
         ? 'Service updated successfully.'
         : 'Service created successfully.'
     );
+    void loadServicesData(true);
   } catch (error: any) {
     Alert.alert(
       'Unable to save service',
       error?.response?.data?.message ??
         'Please try again.'
     );
+   } finally {
+    saveLock.current = false;
+    setSaving(null);
   }
 };
-
-  // Delete Service
-  const handleDeleteService = (id: string) => {
-    Alert.alert('Delete this service?', 'Are you sure? This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: async () => {
-  try {
-    await deleteService(id);
-
-    await loadServicesData();
-
-    setIsServiceModalOpen(false);
-    setEditingService(null);
-
-    Alert.alert('Success', 'Service deleted successfully.');
-  } catch (error: any) {
-    Alert.alert(
-      'Unable to delete service',
-      error?.response?.data?.message ??
-        'Please try again.'
-    );
-  }
-},
-      },
-    ]);
-  };
 
   // Filter Services by Category and Search Text
   const query = searchQuery.trim().toLowerCase();
@@ -474,7 +475,12 @@ useEffect(() => {
         {/* ============================================================ */}
         {/* VIEW 1: CATEGORIES GRID                                      */}
         {/* ============================================================ */}
-        {activeSegment === 'categories' ? (
+       {firstLoad ? (
+  <View style={styles.loaderBox} accessible accessibilityRole="progressbar" accessibilityLabel="Loading services and categories" accessibilityState={{ busy: true }}>
+    <ActivityIndicator size="large" color={theme.accent} />
+    <Text style={styles.loaderText}>{activeSegment === 'categories' ? 'Loading categories…' : 'Loading services…'}</Text>
+  </View>
+) : activeSegment === 'categories' ? (
           <View>
             <View style={styles.sectionHeaderRow}>
   <View>
@@ -646,7 +652,10 @@ useEffect(() => {
       {/* ============================================================ */}
       {/* MODAL 1: NEW / EDIT CATEGORY MODAL                           */}
       {/* ============================================================ */}
-      <Modal visible={isCategoryModalOpen} transparent animationType="slide">
+      <Modal visible={isCategoryModalOpen} transparent animationType="slide" onRequestClose={() => {
+        if (deleteDialog) setDeleteDialog(null);
+        else if (!saveLock.current) { setIsCategoryModalOpen(false); setEditingCategory(null); }
+      }}>
         <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.modalCard}>
             {/* Modal Header */}
@@ -735,35 +744,45 @@ useEffect(() => {
                   <Text style={styles.btnSecondaryText}>Cancel</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity style={styles.btnPrimaryOuter} onPress={handleSaveCategory} activeOpacity={0.8}>
+                <TouchableOpacity style={styles.btnPrimaryOuter} onPress={handleSaveCategory} disabled={saving !== null || deleting !== null} accessibilityState={{ disabled: saving !== null || deleting !== null, busy: saving === 'category' }} activeOpacity={0.8}>
   <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.btnPrimary}>
-    <Text style={styles.btnPrimaryText}>{editingCategory ? 'Save changes' : 'Add category'}</Text>
+    {saving === 'category' && <ActivityIndicator size="small" color={onGrad} style={styles.buttonSpinner} />}
+                    <Text style={styles.btnPrimaryText}>{saving === 'category' ? 'Saving…' : editingCategory ? 'Save changes' : 'Add category'}</Text>
   </LinearGradient>
 </TouchableOpacity>
               </View>
 
               {/* Delete Option if Editing */}
               {editingCategory && (
-                <TouchableOpacity
+                <PressableScale
                   style={[styles.btnPrimaryOuter, styles.deleteButton]}
-                  onPress={() => handleDeleteCategory(editingCategory.id)}
+                  disabled={saving !== null || deleting !== null}
+                  onPress={() => confirmDelete('category', editingCategory.id)}
                   accessibilityRole="button"
-                  activeOpacity={0.8}
+                  accessibilityState={{ disabled: saving !== null || deleting !== null, busy: deleting === 'category' }}
                 >
                   <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.btnPrimary}>
-                    <Text style={styles.btnPrimaryText}>Delete this category</Text>
+                    {deleting === 'category' && <ActivityIndicator size="small" color={onGrad} style={styles.buttonSpinner} />}
+                    <Text style={styles.btnPrimaryText}>{deleting === 'category' ? 'Deleting…' : 'Delete this category'}</Text>
                   </LinearGradient>
-                </TouchableOpacity>
+                </PressableScale>
               )}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+        <ConfirmDialog inline dialog={deleteDialog} onClose={() => setDeleteDialog(null)} />
       </Modal>
 
       {/* ============================================================ */}
       {/* MODAL 2: NEW / EDIT SERVICE MODAL                            */}
       {/* ============================================================ */}
-      <Modal visible={isServiceModalOpen} transparent animationType="slide">
+      <Modal visible={isServiceModalOpen} transparent animationType="slide" onRequestClose={() => {
+        if (deleteDialog) setDeleteDialog(null);
+        else if (!saveLock.current) {
+          setIsServiceModalOpen(false);
+          setEditingService(null);
+        }
+      }}>
         <KeyboardAvoidingView style={styles.modalBackdrop} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
           <View style={styles.modalCard}>
             <View style={styles.modalHeaderRow}>
@@ -895,32 +914,62 @@ useEffect(() => {
 
                 <TouchableOpacity
                   style={styles.btnPrimaryOuter}
-                  onPress={handleSaveService}
+                  onPress={() => {
+                    if (!editingService) { void handleSaveService(); return; }
+                    Keyboard.dismiss();
+                    setDeleteDialog({
+                      title: 'Save service changes?',
+                      message: 'This will update the service in your list.',
+                      confirmLabel: 'Save changes',
+                      cancelLabel: 'Cancel',
+                      onConfirm: () => {
+                        setDeleteDialog(null);
+                        void handleSaveService();
+                      },
+                    });
+                  }} disabled={saving !== null || deleting !== null} accessibilityState={{ disabled: saving !== null || deleting !== null, busy: saving === 'service' }}
                   activeOpacity={0.8}
                 >
                   <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.btnPrimary}>
-  <Text style={styles.btnPrimaryText}>{editingService ? 'Save changes' : 'Add service'}</Text>
+  {saving === 'service' && <ActivityIndicator size="small" color={onGrad} style={styles.buttonSpinner} />}
+                    <Text style={styles.btnPrimaryText}>{saving === 'service' ? 'Saving…' : editingService ? 'Save changes' : 'Add service'}</Text>
 </LinearGradient>
                 </TouchableOpacity>
               </View>
 
               {/* Delete Service Option if Editing */}
               {editingService && (
-                <TouchableOpacity
+                <PressableScale
                   style={[styles.btnPrimaryOuter, styles.deleteButton]}
-                  onPress={() => handleDeleteService(editingService.id)}
+                  disabled={saving !== null || deleting !== null}
+                  onPress={() => confirmDelete('service', editingService.id)}
                   accessibilityRole="button"
-                  activeOpacity={0.8}
+                  accessibilityState={{ disabled: saving !== null || deleting !== null, busy: deleting === 'service' }}
                 >
                   <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={styles.btnPrimary}>
-                    <Text style={styles.btnPrimaryText}>Delete this service</Text>
+                    {deleting === 'service' && <ActivityIndicator size="small" color={onGrad} style={styles.buttonSpinner} />}
+                    <Text style={styles.btnPrimaryText}>{deleting === 'service' ? 'Deleting…' : 'Delete this service'}</Text>
                   </LinearGradient>
-                </TouchableOpacity>
+                </PressableScale>
               )}
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+        <ConfirmDialog inline dialog={deleteDialog} onClose={() => setDeleteDialog(null)} />
       </Modal>
+      {saveNotice && (
+        <View style={styles.saveNoticeOverlay} accessibilityViewIsModal>
+          <View style={styles.saveNoticeCard}>
+            <Ionicons name="checkmark-circle-outline" color={theme.accent} size={34} />
+            <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.saveNoticeText}>{saveNotice}</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={() => setSaveNotice(null)} style={[styles.addBtnWrap, styles.doneButton]}>
+              <LinearGradient colors={grad} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={[styles.addBtnGradient, styles.doneGradient]}>
+                <Text style={[styles.addBtnText, { fontSize: 16 }]}>Done</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
     </View>
   );
 };
@@ -930,7 +979,14 @@ const makeStyles = (theme: AppTheme) => {
   const border = theme.mode === 'color' ? brand.purple : theme.outline;
   const onGrad = theme.mode === 'dark' ? '#000000' : '#FFFFFF';
   return StyleSheet.create({
+    saveNoticeOverlay: { ...StyleSheet.absoluteFill, zIndex: 100, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center', padding: 24 },
+    saveNoticeCard: { width: '100%', maxWidth: 420, borderRadius: 24, backgroundColor: theme.bg, padding: 32, gap: 18, alignItems: 'center' },
+    doneButton: { width: '100%' },
+    doneGradient: { width: '100%', minHeight: 56, justifyContent: 'center' },
+    saveNoticeText: { fontFamily: fonts.sansMedium, color: theme.text, fontSize: 16, textAlign: 'center' },
     toggleWrap: { marginTop: spacing.md, marginBottom: spacing.md },
+    loaderBox: { minHeight: 180, alignItems: 'center', justifyContent: 'center', gap: 12 },
+    loaderText: { fontFamily: fonts.sansMedium, fontSize: 13, color: theme.textMuted },
     screen: {
       flex: 1,
       backgroundColor: theme.bg,
@@ -1204,7 +1260,9 @@ btnSecondaryText: { fontSize: 13, fontWeight: '700', color: theme.text },
       shadowRadius: 4,
       elevation: 3,
     },
+    buttonSpinner: { marginRight: 8 },
     btnPrimary: {
+      flexDirection: 'row',
       paddingVertical: 14,
       borderRadius: radius.pill,
       alignItems: 'center',

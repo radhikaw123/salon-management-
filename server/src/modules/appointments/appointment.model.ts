@@ -1,3 +1,4 @@
+
 import mongoose, { Schema, Document } from 'mongoose';
 
 export type AppointmentStatus =
@@ -25,6 +26,7 @@ export interface IAppointment extends Document {
   status: AppointmentStatus;
   source: 'WALK_IN' | 'PHONE' | 'APP';
   createdBy: mongoose.Types.ObjectId;
+  createdByRole: 'OWNER' | 'STAFF' | 'RECEPTION';
   idempotencyKey?: string;
   notes?: string;
   createdAt: Date;
@@ -33,34 +35,119 @@ export interface IAppointment extends Document {
 
 const AppointmentSchema = new Schema<IAppointment>(
   {
-    salonId: { type: Schema.Types.ObjectId, ref: 'Salon', required: true, index: true },
-    customerId: { type: Schema.Types.ObjectId, ref: 'Customer', required: true },
-    staffId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    salonId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Salon',
+      required: true,
+      index: true,
+    },
+
+    customerId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Customer',
+      required: true,
+    },
+
+    staffId: {
+      type: Schema.Types.ObjectId,
+      ref: 'Employee',
+      required: true,
+    },
+
     servicesSnapshot: [
       {
-        serviceId: { type: Schema.Types.ObjectId, ref: 'Service', required: true },
-        name: { type: String, required: true },
-        durationMins: { type: Number, required: true },
-        price: { type: Number, required: true },
+        serviceId: {
+          type: Schema.Types.ObjectId,
+          ref: 'Service',
+          required: true,
+        },
+        name: {
+          type: String,
+          required: true,
+        },
+        durationMins: {
+          type: Number,
+          required: true,
+        },
+        price: {
+          type: Number,
+          required: true,
+        },
       },
     ],
-    startTime: { type: Date, required: true },
-    endTime: { type: Date, required: true },
+
+    startTime: {
+      type: Date,
+      required: true,
+    },
+
+    endTime: {
+      type: Date,
+      required: true,
+    },
+
     status: {
       type: String,
-      enum: ['BOOKED', 'CHECKED_IN', 'IN_PROGRESS', 'COMPLETED', 'NO_SHOW', 'CANCELLED'],
+      enum: [
+        'BOOKED',
+        'CHECKED_IN',
+        'IN_PROGRESS',
+        'COMPLETED',
+        'NO_SHOW',
+        'CANCELLED',
+      ],
       default: 'BOOKED',
     },
-    source: { type: String, enum: ['WALK_IN', 'PHONE', 'APP'], default: 'WALK_IN' },
-    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    idempotencyKey: { type: String },
-    notes: { type: String },
+
+    source: {
+      type: String,
+      enum: ['WALK_IN', 'PHONE', 'APP'],
+      default: 'APP',
+    },
+
+    // Can be an owner User ID or an employee ID.
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      required: true,
+    },
+
+    createdByRole: {
+      type: String,
+      enum: ['OWNER', 'STAFF', 'RECEPTION'],
+      required: true,
+    },
+
+    // Optional key used to prevent duplicate booking requests.
+    idempotencyKey: {
+      type: String,
+      default: undefined,
+    },
+
+    notes: {
+      type: String,
+      default: '',
+    },
   },
-  { timestamps: true }
+  {
+    timestamps: true,
+  }
 );
 
-// High-priority compound indexes from Technical Specification Section 5.2
-AppointmentSchema.index({ salonId: 1, staffId: 1, startTime: 1, status: 1 });
-AppointmentSchema.index({ salonId: 1, idempotencyKey: 1 }, { unique: true, sparse: true });
+// Appointment lookup and scheduling index.
+AppointmentSchema.index({
+  salonId: 1,
+  staffId: 1,
+  startTime: 1,
+  status: 1,
+});
 
-export const Appointment = mongoose.model<IAppointment>('Appointment', AppointmentSchema);
+// Unique idempotency key only when a valid string key exists.
+// Unique idempotency key.
+AppointmentSchema.index(
+  { salonId: 1, idempotencyKey: 1 },
+  { unique: true, sparse: true }
+);
+
+export const Appointment =
+  mongoose.models.Appointment ||
+  mongoose.model<IAppointment>('Appointment', AppointmentSchema);

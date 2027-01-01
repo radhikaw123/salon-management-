@@ -6,36 +6,60 @@ import { PressableScale } from '@/shared/components/PressableScale';
 import { MONTH_SHORT } from '@/features/staff/format';
 
 type Props = {
-  value: string; // 'all' or the day offset as text ('0' = today)
+  value: string;
   onChange: (key: string) => void;
   hideAll?: boolean;
+  startFromTomorrow?: boolean;
 };
 
 const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-// "All dates" plus today and the next 6 days
-export function DateStrip({ value, onChange, hideAll = false }: Props) {
+export function DateStrip({
+  value,
+  onChange,
+  hideAll = false,
+  startFromTomorrow = false,
+}: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
 
   const days = useMemo(() => {
     const now = new Date();
+    const startOffset = startFromTomorrow ? 1 : 0;
+
     return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      const offset = startOffset + i;
+      const d = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate() + offset,
+      );
+
       return {
-        key: String(i),
-        top: i === 0 ? 'Today' : WEEK[d.getDay()],
+        key: String(offset),
+        top: offset === 0 ? 'Today' : WEEK[d.getDay()],
         date: d.getDate(),
         month: MONTH_SHORT[d.getMonth()],
       };
     });
-  }, []);
+  }, [startFromTomorrow]);
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.row}
+    >
       {!hideAll && (
-        <Chip active={value === 'all'} onPress={() => onChange('all')} styles={styles} gradient={t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient} label="All dates" />
+        <Chip
+          active={value === 'all'}
+          onPress={() => onChange('all')}
+          styles={styles}
+          gradient={t.mode === 'dark' ? ['#FFFFFF', '#FFFFFF'] : t.buttonGradient}
+          label="All dates"
+        />
       )}
+
       {days.map((d) => (
         <Chip
           key={d.key}
@@ -51,7 +75,6 @@ export function DateStrip({ value, onChange, hideAll = false }: Props) {
     </ScrollView>
   );
 }
-
 type ChipProps = {
   active: boolean;
   onPress: () => void;

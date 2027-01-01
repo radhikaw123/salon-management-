@@ -1,21 +1,40 @@
 import React, { useMemo } from 'react';
-import { View, Text, ScrollView, TextInput, StyleSheet, type TextInputProps } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  TextInput,
+  StyleSheet,
+  type TextInputProps,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { brand, fonts, useTheme, type AppTheme } from '@/shared/theme';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { formatLength } from '../format';
-import { STAFF } from '../mock';
-import { CATEGORIES, SERVICES_BY_CATEGORY, STAFF_CATEGORIES, type ServiceItem } from '../catalog';
+import type {
+  AppointmentEmployee,
+  AppointmentServiceItem,
+} from '../appointments.service';
 
-const initials = (name: string) => name.split(' ').map((w) => w[0]).join('').slice(0, 2);
+const initials = (name: string) =>
+  name.split(' ').map((w) => w[0]).join('').slice(0, 2);
 
 export function useBookingStyles() {
   const t = useTheme();
   return useMemo(() => makeStyles(t), [t]);
 }
 
-// White card with a numbered heading, like "1 · CUSTOMER DETAILS"
-export function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+export function Section({
+  n,
+  title,
+  children,
+}: {
+  n: number;
+  title: string;
+  children: React.ReactNode;
+}) {
   const s = useBookingStyles();
+
   return (
     <View style={s.section}>
       <Text style={s.sectionLabel}>{n} · {title}</Text>
@@ -24,10 +43,17 @@ export function Section({ n, title, children }: { n: number; title: string; chil
   );
 }
 
-type ChipProps = { label: string; on: boolean; disabled?: boolean; onPress: () => void };
+type ChipProps = {
+  label: string;
+  on: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+};
 
 export function Chip({ label, on, disabled, onPress }: ChipProps) {
+  const t = useTheme();
   const s = useBookingStyles();
+
   return (
     <PressableScale
       accessibilityRole="button"
@@ -36,7 +62,21 @@ export function Chip({ label, on, disabled, onPress }: ChipProps) {
       onPress={onPress}
       style={[s.chip, on && s.chipOn, disabled && s.chipOff]}
     >
-      <Text style={[s.chipText, on && s.chipTextOn, disabled && s.chipTextOff]}>{label}</Text>
+      {on && (
+        <LinearGradient
+          colors={(t.mode === 'color'
+            ? ['#C27D88', '#6b4a3a', '#B56B78']
+            : t.mode === 'dark'
+              ? ['#FFFFFF', '#FFFFFF']
+              : t.buttonGradient) as unknown as readonly [string, string, ...string[]]}
+          start={{ x: 0, y: 0.5 }}
+          end={{ x: 1, y: 0.5 }}
+          style={[StyleSheet.absoluteFill, { borderRadius: 19 }]}
+        />
+      )}
+      <Text style={[s.chipText, on && s.chipTextOn, disabled && s.chipTextOff]}>
+        {label}
+      </Text>
     </PressableScale>
   );
 }
@@ -44,9 +84,10 @@ export function Chip({ label, on, disabled, onPress }: ChipProps) {
 export function FieldInput(props: TextInputProps) {
   const t = useTheme();
   const s = useBookingStyles();
+
   return (
     <TextInput
-      placeholderTextColor={t.placeholder}
+      placeholderTextColor={t.mode === 'color' ? brand.rose : t.textMuted}
       {...props}
       style={[s.input, props.multiline && s.multi, props.style]}
     />
@@ -55,42 +96,76 @@ export function FieldInput(props: TextInputProps) {
 
 type ServiceProps = {
   category: string | null;
-  service: ServiceItem | null;
-  onCategory: (c: string) => void;
-  onService: (s: ServiceItem) => void;
+  service: AppointmentServiceItem | null;
+  services: AppointmentServiceItem[];
+  onCategory: (category: string) => void;
+  onService: (service: AppointmentServiceItem) => void;
 };
 
-// category chips, then the services of that category with duration and price
-export function ServicePicker({ category, service, onCategory, onService }: ServiceProps) {
+export function ServicePicker({
+  category,
+  service,
+  services,
+  onCategory,
+  onService,
+}: ServiceProps) {
   const s = useBookingStyles();
+
+  const categories = Array.from(
+    new Set(services.map((item) => item.category).filter(Boolean)),
+  );
+
+  const filteredServices = services.filter(
+    (item) => item.category === category,
+  );
+
   return (
     <>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chipRow}>
-        {CATEGORIES.map((c) => (
-          <Chip key={c} label={c} on={c === category} onPress={() => onCategory(c)} />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={s.chipRow}
+      >
+        {categories.map((item) => (
+          <Chip
+            key={item}
+            label={item}
+            on={item === category}
+            onPress={() => onCategory(item)}
+          />
         ))}
       </ScrollView>
 
       {category ? (
         <View style={s.list}>
-          {SERVICES_BY_CATEGORY[category].map((sv) => {
-            const on = service?.name === sv.name;
+          {filteredServices.map((item) => {
+            const selected = service?.id === item.id;
+
             return (
               <PressableScale
-                key={sv.name}
+                key={item.id}
                 accessibilityRole="radio"
-                accessibilityState={{ selected: on }}
-                onPress={() => onService(sv)}
-                style={[s.row, on && s.rowOn]}
+                accessibilityState={{ selected }}
+                onPress={() => onService(item)}
+                style={[s.row, selected && s.rowOn]}
               >
                 <View style={s.rowText}>
-                  <Text style={s.rowTitle}>{sv.name}</Text>
-                  <Text style={s.rowSub}>{formatLength(sv.durationMin)}</Text>
+                  <Text style={s.rowTitle}>{item.name}</Text>
+                  <Text style={s.rowSub}>
+                    {formatLength(item.durationMins)}
+                  </Text>
                 </View>
-                <Text style={s.price}>₹{sv.price.toLocaleString('en-IN')}</Text>
+
+                <Text style={s.price}>
+                  ₹{item.price.toLocaleString('en-IN')}
+                </Text>
               </PressableScale>
             );
           })}
+
+          {filteredServices.length === 0 && (
+            <Text style={s.note}>No services in this category.</Text>
+          )}
         </View>
       ) : (
         <Text style={s.note}>Choose a category to see services.</Text>
@@ -100,11 +175,16 @@ export function ServicePicker({ category, service, onCategory, onService }: Serv
         <View style={s.summary}>
           <View style={s.summaryBox}>
             <Text style={s.summaryLabel}>DURATION</Text>
-            <Text style={s.summaryValue}>{formatLength(service.durationMin)}</Text>
+            <Text style={s.summaryValue}>
+              {formatLength(service.durationMins)}
+            </Text>
           </View>
+
           <View style={s.summaryBox}>
             <Text style={s.summaryLabel}>PRICE</Text>
-            <Text style={s.summaryValue}>₹{service.price.toLocaleString('en-IN')}</Text>
+            <Text style={s.summaryValue}>
+              ₹{service.price.toLocaleString('en-IN')}
+            </Text>
           </View>
         </View>
       )}
@@ -115,56 +195,101 @@ export function ServicePicker({ category, service, onCategory, onService }: Serv
 type StaffProps = {
   category: string | null;
   serviceChosen: boolean;
+  service: AppointmentServiceItem | null;
+  employees: AppointmentEmployee[];
   value: string | null;
   onPick: (name: string) => void;
   info: (name: string) => string;
   blocked: (name: string) => boolean;
 };
 
-// employees with photo initials, designation and availability. Unavailable ones are disabled.
-export function StaffPicker({ category, serviceChosen, value, onPick, info, blocked }: StaffProps) {
+export function StaffPicker({
+  category,
+  serviceChosen,
+  service,
+  employees,
+  value,
+  onPick,
+  info,
+  blocked,
+}: StaffProps) {
   const s = useBookingStyles();
-  if (!serviceChosen) return <Text style={s.note}>Select a service first to see which staff are available.</Text>;
+
+  if (!serviceChosen) {
+    return (
+      <Text style={s.note}>
+        Select a service first to see available staff.
+      </Text>
+    );
+  }
+
+  const eligibleEmployees = employees.filter((employee) => {
+    if (employee.role !== 'STAFF') return false;
+
+    return !service?.assignedStaffIds?.length ||
+      service.assignedStaffIds.includes(employee.id);
+  });
 
   return (
     <View style={s.list}>
-      {STAFF.map((p) => {
-        const offers = !!category && STAFF_CATEGORIES[p.name]?.includes(category);
-        const off = !offers || blocked(p.name);
-        const on = value === p.name;
+      {eligibleEmployees.map((employee) => {
+        const off = blocked(employee.name);
+        const selected = value === employee.name;
+
         return (
           <PressableScale
-            key={p.name}
+            key={employee.id}
             accessibilityRole="radio"
-            accessibilityState={{ selected: on, disabled: off }}
+            accessibilityState={{ selected, disabled: off }}
             disabled={off}
-            onPress={() => onPick(p.name)}
-            style={[s.row, on && s.rowOn, off && s.chipOff]}
+            onPress={() => onPick(employee.name)}
+            style={[s.row, selected && s.rowOn, off && s.chipOff]}
           >
-            <View style={s.avatar}><Text style={s.avatarText}>{initials(p.name)}</Text></View>
+            <View style={s.avatar}>
+              <Text style={s.avatarText}>{initials(employee.name)}</Text>
+            </View>
+
             <View style={s.rowText}>
-              <Text style={s.rowTitle}>{p.name}</Text>
-              <Text style={s.rowSub}>{p.role}</Text>
-              <Text style={s.rowSub}>{offers ? info(p.name) : `Does not offer ${category}`}</Text>
+              <Text style={s.rowTitle}>{employee.name}</Text>
+              <Text style={s.rowSub}>{employee.role}</Text>
+              <Text style={s.rowSub}>
+                {category ? info(employee.name) : 'Available staff'}
+              </Text>
             </View>
           </PressableScale>
         );
       })}
+
+      {eligibleEmployees.length === 0 && (
+        <Text style={s.note}>No staff assigned to this service.</Text>
+      )}
     </View>
   );
 }
 
-const makeStyles = (t: AppTheme) =>
-  StyleSheet.create({
+const makeStyles = (t: AppTheme) => {
+  const color = t.mode === 'color';
+  const rose = color ? brand.rose : t.textMuted;
+  const border = color ? brand.purple : t.outline;
+
+  return StyleSheet.create({
     section: {
-      padding: 16,
-      gap: 12,
+      padding: 18,
+      gap: 10,
       borderRadius: 20,
-      backgroundColor: t.surface,
-      boxShadow: '0px 6px 16px rgba(104, 51, 124, 0.10)',
+      backgroundColor: t.card,
     },
-    sectionLabel: { fontFamily: fonts.sansBold, fontSize: 10.5, letterSpacing: 1.8, color: t.accent },
-    note: { fontFamily: fonts.sans, fontSize: 13, color: t.textMuted },
+    sectionLabel: {
+      fontFamily: fonts.sansBold,
+      fontSize: 10,
+      letterSpacing: 1.5,
+      color: color ? brand.purple : t.text,
+    },
+    note: {
+      fontFamily: fonts.sans,
+      fontSize: 13,
+      color: rose,
+    },
     chipRow: { gap: 8 },
     chip: {
       paddingHorizontal: 14,
@@ -173,24 +298,37 @@ const makeStyles = (t: AppTheme) =>
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,
-      borderColor: t.outline,
-      backgroundColor: t.surface,
+      borderColor: border,
+      backgroundColor: 'transparent',
+      overflow: 'hidden',
     },
-    chipOn: { backgroundColor: brand.purple, borderColor: brand.purple },
+    chipOn: {
+      borderWidth: 0,
+      paddingHorizontal: 15,
+      backgroundColor: 'transparent',
+    },
     chipOff: { opacity: 0.4 },
-    chipText: { fontFamily: fonts.sansMedium, fontSize: 13, color: t.text },
-    chipTextOn: { color: brand.white },
+    chipText: {
+      fontFamily: fonts.sansMedium,
+      fontSize: 13,
+      color: rose,
+    },
+    chipTextOn: { color: color ? brand.white : t.bg },
     chipTextOff: { textDecorationLine: 'line-through' },
     input: {
-      minHeight: 48,
+      minHeight: 44,
       paddingHorizontal: 14,
       borderRadius: 14,
       fontFamily: fonts.sans,
-      fontSize: 14,
+      fontSize: 13,
       color: t.text,
-      backgroundColor: t.accentSoft,
+      backgroundColor: t.bg,
     },
-    multi: { minHeight: 64, paddingTop: 12, textAlignVertical: 'top' },
+    multi: {
+      minHeight: 64,
+      paddingTop: 12,
+      textAlignVertical: 'top',
+    },
     list: { gap: 8 },
     row: {
       flexDirection: 'row',
@@ -200,17 +338,57 @@ const makeStyles = (t: AppTheme) =>
       borderRadius: 16,
       borderWidth: 1.5,
       borderColor: 'transparent',
-      backgroundColor: t.accentSoft,
+      backgroundColor: t.bg,
     },
-    rowOn: { borderColor: brand.purple },
+    rowOn: { borderColor: border },
     rowText: { flex: 1 },
-    rowTitle: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
-    rowSub: { fontFamily: fonts.sans, fontSize: 12, color: t.textMuted, marginTop: 1 },
-    price: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
+    rowTitle: {
+      fontFamily: fonts.sansBold,
+      fontSize: 14,
+      color: t.text,
+    },
+    rowSub: {
+      fontFamily: fonts.sans,
+      fontSize: 12,
+      color: rose,
+      marginTop: 1,
+    },
+    price: {
+      fontFamily: fonts.sansBold,
+      fontSize: 14,
+      color: t.text,
+    },
     summary: { flexDirection: 'row', gap: 10 },
-    summaryBox: { flex: 1, padding: 12, borderRadius: 14, backgroundColor: t.accentSoft },
-    summaryLabel: { fontFamily: fonts.sans, fontSize: 10, letterSpacing: 1.2, color: t.textMuted },
-    summaryValue: { fontFamily: fonts.heading, fontSize: 18, color: t.text, marginTop: 2 },
-    avatar: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: brand.purple },
-    avatarText: { fontFamily: fonts.heading, fontSize: 15, color: brand.white },
+    summaryBox: {
+      flex: 1,
+      padding: 12,
+      borderRadius: 14,
+      backgroundColor: t.bg,
+    },
+    summaryLabel: {
+      fontFamily: fonts.sans,
+      fontSize: 10,
+      letterSpacing: 1.2,
+      color: rose,
+    },
+    summaryValue: {
+      fontFamily: fonts.heading,
+      fontSize: 18,
+      color: t.text,
+      marginTop: 2,
+    },
+    avatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 13,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: color ? brand.purple : t.text,
+    },
+    avatarText: {
+      fontFamily: fonts.heading,
+      fontSize: 15,
+      color: color ? brand.white : t.bg,
+    },
   });
+};

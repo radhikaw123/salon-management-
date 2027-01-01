@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, Alert, Pressable } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { BottomSheet } from '@/shared/components/BottomSheet';
-import { SheetHeader, SheetSection, SheetRow, sheetContent } from '@/shared/components/SheetParts';
+import {  sheetContent } from '@/shared/components/SheetParts';
 import { GradientButton } from '@/shared/components/GradientButton';
 import { PressableScale } from '@/shared/components/PressableScale';
 import { StatusBadge } from '@/shared/components/StatusBadge';
@@ -12,7 +12,7 @@ import type { ServiceItem } from '@/features/appointments/catalog';
 import { formatRupees } from '@/features/staff/format';
 import { PAY_METHODS, type Bill, type Invoice, type PayMethod } from '../mock';
 import { savePdf, printInvoice, InvoiceData } from '../invoicePdf';
-import { brand, colors, fonts, gradients, spacing, useTheme, type AppTheme } from '@/shared/theme';
+import { brand, colors, fonts, gradients, spacing, borderRadius, useTheme, type AppTheme } from '@/shared/theme';
 type Extra = { name: string; price: number };
 
 type Props = {
@@ -27,12 +27,33 @@ const DISCOUNTS = [0, 5, 10];
 const GST = 18;
 
 const dateText = () => new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+function SheetSection({ title, children }: { title: string; children: React.ReactNode }) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
+  
+  return (
+    <View style={styles.card}>
+      <Text style={styles.cardTitle}>{title}</Text>
+      {children}
+    </View>
+  );
+}
 
+function SheetRow({ label, value, divider }: { label: string; value: string; divider?: boolean }) {
+  const t = useTheme();
+  const styles = useMemo(() => makeStyles(t), [t]);
+  return (
+    <View style={[styles.crow, divider && styles.crowTop]}>
+      <Text style={styles.crowLabel}>{label}</Text>
+      <Text style={styles.crowValue}>{value}</Text>
+    </View>
+  );
+}
 // Checkout popup: customer, services, summary (discount + GST), payment, invoice
 export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
   const t = useTheme();
   const styles = useMemo(() => makeStyles(t), [t]);
-
+  const onColor = t.mode === 'color' ? brand.white : t.bg;
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [method, setMethod] = useState<PayMethod>('Cash');
@@ -102,6 +123,14 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
     >
       <Text style={styles.outlineText} numberOfLines={1}>{label}</Text>
     </PressableScale>
+  );
+  const primary = (title: string, onPress: () => void) =>
+  t.mode === 'dark' ? (
+    <PressableScale accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={styles.whiteBtn}>
+      <Text style={styles.whiteBtnText}>{title}</Text>
+    </PressableScale>
+  ) : (
+    <GradientButton title={title} onPress={onPress} />
   );
 
   const row = (key: string, label: string, value: string, o: { sub?: string; first?: boolean; big?: boolean } = {}) => (
@@ -185,7 +214,15 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
     <BottomSheet visible={open} onClose={close}>
       {shown && (
         <>
-          <SheetHeader title={TITLES[step]} subtitle="CHECKOUT" onClose={close} />
+          <View style={styles.header}>
+  <View style={styles.flex}>
+    <Text style={styles.title}>{TITLES[step]}</Text>
+    <Text style={styles.subtitle}>CHECKOUT</Text>
+  </View>
+  <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={close} style={styles.close}>
+    <Feather name="x" size={22} color={t.mode === 'color' ? brand.purple : t.text} />
+  </Pressable>
+</View>
 
           <View style={styles.stepper}>
             {STEPS.map((label, i) => {
@@ -196,9 +233,9 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
                   {i > 0 && <View style={[styles.stepLine, i <= step && styles.stepLineOn]} />}
                   <View style={[styles.dot, (done || active) && styles.dotOn]}>
                     {done ? (
-                      <Feather name="check" size={13} color={brand.white} />
+                      <Feather name="check" size={13} color={onColor} />
                     ) : (
-                      <Text style={[styles.dotText, active && { color: brand.white }]}>{i + 1}</Text>
+                     <Text style={[styles.dotText, active && { color: onColor }]}>{i + 1}</Text>
                     )}
                   </View>
                   <Text style={[styles.stepLabel, active && styles.stepLabelOn]} numberOfLines={1}>{label}</Text>
@@ -309,7 +346,7 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
           <View style={styles.footer}>
             {step === 4 && invoice ? (
               <>
-                <GradientButton title="Done" onPress={close} />
+                {primary('Done', close)}
                 <View style={styles.btnRow}>
                   {outline('Download', () => savePdf(snap ?? d))}
                   {outline('Share', () => savePdf(snap ?? d))}
@@ -318,7 +355,7 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
               </>
             ) : step === 4 ? (
               <>
-                <GradientButton title="Generate Bill" onPress={generate} />
+                {primary('Generate Bill', generate)}
                 <View style={styles.btnRow}>
                   {outline('Back', () => setStep(3))}
                   {outline('Download / Share / Print', () => {}, true)}
@@ -328,7 +365,7 @@ export function CheckoutSheet({ bill, onClose, onConfirm }: Props) {
               <View style={styles.btnRow}>
                 {outline(step === 0 ? 'Cancel' : 'Back', step === 0 ? close : () => setStep(step - 1))}
                 <View style={styles.half}>
-                  <GradientButton title={step === 3 ? 'Review invoice' : 'Continue'} onPress={next} />
+                  {primary(step === 3 ? 'Review invoice' : 'Continue', next)}
                 </View>
               </View>
             )}
@@ -346,15 +383,24 @@ const makeStyles = (t: AppTheme) =>
     alignEnd: { alignItems: 'flex-end' },
     scroll: { flexShrink: 1 },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    stepper: { flexDirection: 'row', paddingHorizontal: spacing.md, paddingBottom: 10 },
+    stepper: { flexDirection: 'row', paddingHorizontal: spacing.lg, paddingTop: 6, paddingBottom: 14 },
     stepItem: { flex: 1, alignItems: 'center' },
-    stepLine: { position: 'absolute', top: 12, right: '50%', width: '100%', height: 2, backgroundColor: t.divider },
-    stepLineOn: { backgroundColor: brand.purple },
-    dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: t.divider },
-    dotOn: { backgroundColor: brand.purple },
-    dotText: { fontFamily: fonts.sansBold, fontSize: 12, color: t.textMuted },
-    stepLabel: { fontFamily: fonts.sans, fontSize: 10, color: t.textMuted, marginTop: 4 },
-    stepLabelOn: { fontFamily: fonts.sansBold, color: t.text },
+    stepLine: {
+  position: 'absolute',
+  top: 12.5,
+  left: '-50%',
+  right: '50%',
+  marginLeft: 17,
+  marginRight: 17,
+  height: 3,
+  backgroundColor: t.card,
+},
+stepLineOn: { backgroundColor: t.mode === 'color' ? brand.purple : t.text },
+dot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: t.card },
+dotOn: { backgroundColor: t.mode === 'color' ? brand.purple : t.text },
+dotText: { fontFamily: fonts.sans, fontSize: 13, color: t.text },
+stepLabel: { fontFamily: fonts.sans, fontSize: 11, color: t.text, marginTop: 6 },
+stepLabelOn: { fontFamily: fonts.sansBold, color: t.text },
     extraRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 12 },
     extraName: { flex: 1, fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
     extraPrice: { fontFamily: fonts.sansBold, fontSize: 14, color: t.text },
@@ -386,8 +432,20 @@ const makeStyles = (t: AppTheme) =>
     banner: { backgroundColor: 'rgba(62,142,107,0.14)', borderRadius: 14, padding: 12, marginBottom: 12 },
     bannerTitle: { fontFamily: fonts.sansBold, fontSize: 14, color: colors.success },
 
-    footer: { padding: spacing.md, paddingTop: spacing.sm, gap: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: t.divider },
+    footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.md, gap: 10 },
     btnRow: { flexDirection: 'row', gap: 10 },
-    outline: { height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 1.5, borderColor: t.outline, paddingHorizontal: 6 },
-    outlineText: { fontFamily: fonts.sansBold, fontSize: 13, color: t.text },
+    outline: { height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 16, borderWidth: 1, borderColor: t.mode === 'color' ? brand.purple : t.outline, backgroundColor: t.mode === 'color' ? '#FDF3E7' : t.bg, paddingHorizontal: 6 },
+    outlineText: { fontFamily: fonts.sansBold, fontSize: 13, color: t.mode === 'color' ? brand.purple : t.text },
+    whiteBtn: { height: 52, borderRadius: borderRadius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF', boxShadow: '0px 8px 18px rgba(104, 51, 124, 0.3)' },
+whiteBtnText: { fontFamily: fonts.sansBold, fontSize: 15, color: '#000000' },
+    header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm },
+title: { fontFamily: fonts.heading, fontSize: 34, color: t.text },
+subtitle: { fontFamily: fonts.sans, fontSize: 12, color: t.mode === 'color' ? '#B76E79' : t.text, marginTop: 6 },
+close: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: t.card, boxShadow: '0px 6px 16px rgba(107, 74, 58, 0.18)' },
+card: { padding: 20, borderRadius: 28, backgroundColor: t.surface, marginBottom: 12, boxShadow: '0px 10px 24px rgba(107, 74, 58, 0.22)' },
+cardTitle: { fontFamily: fonts.sans, fontSize: 10.5, letterSpacing: 2.5, color: t.text, marginBottom: 6 },
+crow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
+crowTop: { borderTopWidth: 1, borderTopColor: t.mode === 'color' ? brand.cream : t.divider },
+crowLabel: { fontFamily: fonts.sans, fontSize: 15, color: t.text },
+crowValue: { fontFamily: fonts.sansBold, fontSize: 15, color: t.text, flexShrink: 1, textAlign: 'right', marginLeft: 12 },  
   });

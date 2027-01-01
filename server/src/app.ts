@@ -7,6 +7,8 @@ import { errorHandler } from './middlewares/error.middleware';
 import authRoutes from './routes/auth.routes';
 import employeeRoutes from './routes/employee.routes';
 import serviceRoutes from './routes/service.routes';
+import customerRoutes from './routes/customer.routes';
+import appointmentRoutes from './routes/appointment.routes';
 
 export const createApp = (): Application => {
   const app = express();
@@ -30,6 +32,8 @@ export const createApp = (): Application => {
   app.use('/v1/auth', authRoutes);
   app.use('/v1/employees', employeeRoutes);
   app.use('/v1/services', serviceRoutes);
+  app.use('/v1/customers', customerRoutes);
+  app.use('/v1/appointments', appointmentRoutes);
   // Centralized Error Handling Middleware
   app.use(errorHandler);
 
